@@ -261,7 +261,7 @@ class _AdminDashboardState extends State<AdminDashboard>
               Divider(
                 height: 1,
                 thickness: 1,
-                color: Colors.white.withOpacity(0.25),
+                color: Colors.white.withValues(alpha: 0.25),
               ),
               TabBar(
                 tabAlignment: TabAlignment.center,
@@ -327,12 +327,12 @@ class _AdminDashboardState extends State<AdminDashboard>
               late final List<StudentLead> filtered;
               if (tabIndex == 1) {
                 filtered = all.where((l) {
-                  final s = (l.status ?? '').toString().toLowerCase();
+                  final s = l.status.toString().toLowerCase();
                   return s.contains('grab') || s == '2' || s == 'grabbed';
                 }).toList();
               } else if (tabIndex == 2) {
                 filtered = all.where((l) {
-                  final s = (l.status ?? '').toString().toLowerCase();
+                  final s = l.status.toString().toLowerCase();
                   return s.contains('declin') || s == '3';
                 }).toList();
               } else {
@@ -577,17 +577,17 @@ class _LeadCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.primaryColor.withOpacity(0.18),
+          color: AppColors.primaryColor.withValues(alpha: 0.18),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
           BoxShadow(
-            color: AppColors.primaryColor.withOpacity(0.04),
+            color: AppColors.primaryColor.withValues(alpha: 0.04),
             blurRadius: 4,
             offset: const Offset(0, 1),
           ),
@@ -613,7 +613,7 @@ class _LeadCard extends StatelessWidget {
                       padding:
                           const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withOpacity(0.08),
+                        color: AppColors.primaryColor.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(7),
                       ),
                       child: Row(
@@ -793,7 +793,7 @@ class _LeadCard extends StatelessWidget {
       width: 26,
       height: 26,
       decoration: BoxDecoration(
-        color: AppColors.accentColor.withOpacity(0.12),
+        color: AppColors.accentColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(6),
       ),
       alignment: Alignment.center,
@@ -893,7 +893,7 @@ Widget leadCountPill(String text) {
       borderRadius: BorderRadius.circular(12),
       boxShadow: [
         BoxShadow(
-          color: const Color(0xFF0088FF).withOpacity(0.28),
+          color: const Color(0xFF0088FF).withValues(alpha: 0.28),
           blurRadius: 4,
           offset: const Offset(0, 2),
         ),
