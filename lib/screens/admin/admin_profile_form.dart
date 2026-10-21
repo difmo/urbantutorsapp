@@ -67,14 +67,30 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
     _getCurrentLocation();
     profileUpdateController.fetchProfileForAdmin();
     _masterDataController.fetchMasterData();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final savedEmail = await StorageService.getUserEmail();
+      if (savedEmail != null &&
+          savedEmail.isNotEmpty &&
+          savedEmail.toLowerCase() != 'null' &&
+          emailController.text.isEmpty) {
+        emailController.text = savedEmail;
+        if (mounted) setState(() {});
+      }
+    });
     _wTutorData = ever(profileUpdateController.adminProfileData, (student) {
       AppLog.i('[UI] AdminProfileData changed ');
 
       if (!mounted || student == null) return;
-      nameController.text = _capitalizeEach(student.fullName ?? '');
+      nameController.text = _capitalizeEach(student.fullName ?? student.tutorburoName ?? '');
       phoneController.text = _digitsOnly(student.tutorburoMobile?.toString() ??
-          student.email?.toString() ??
+          student.phone?.toString() ??
           '');
+      final emailVal = (student.email ?? '').toString().trim();
+      if (emailVal.isNotEmpty &&
+          emailVal.toLowerCase() != 'null' &&
+          emailController.text.isEmpty) {
+        emailController.text = emailVal;
+      }
       localityController.text = _capitalizeEach(student.location ?? '');
       selectedState = student.state;
       setState(() {});
@@ -242,12 +258,22 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
       final profileBase64 = await _fileToBase64(_profileImage) ?? '';
       final frontBase64 = await _fileToBase64(_frontIdImage) ?? '';
       final backBase64 = await _fileToBase64(_backIdImage) ?? '';
+      final bureauName = _capitalizeEach(nameController.text.trim());
+      final emailVal = emailController.text.trim();
 
       final req = {
         "user_id": userIdStr,
-        "tutor_bureau_name": _capitalizeEach(nameController.text.trim()),
-        "tutor_bureau_email": emailController.text.toString().trim(),
+        "tutor_bureau_name": bureauName,
+        "name": bureauName,
+        "full_name": bureauName,
+        "fullName": bureauName,
+        "tutor_bureau_email": emailVal,
+        "tutorburo_email": emailVal,
+        "email": emailVal,
+        "bureau_email": emailVal,
         "profile_verify_phone": phoneDigits,
+        "phone": phoneDigits,
+        "mobile": phoneDigits,
         "location": _capitalizeEach(localityController.text.trim()),
         "state": selectedState ?? "Delhi",
         "idtype": (selectedIdType == 'Voter ID' || selectedIdType?.toLowerCase() == 'voter id')
@@ -257,20 +283,32 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
             ? 'VoterID'
             : (selectedIdType ?? "Aadhar"),
         "profile_picture": profileBase64,
+        "profile_image": profileBase64,
+        "image": profileBase64,
         "frontid": frontBase64,
+        "front_id": frontBase64,
         "backid": backBase64,
+        "back_id": backBase64,
         "place_id": _placeId ?? "",
         "latitude": _latitude ?? "",
         "longitude": _longitude ?? "",
         "pincode": pinCodeController.text.trim(),
       };
 
+      if (emailVal.isNotEmpty) {
+        await StorageService.saveUserEmail(emailVal);
+      }
+
       // The controller shows the server's success/failure message.
       final saved = await profileUpdateController.updateAdminProfileVerify(req);
       if (!saved) return; // stay on the form so the user can fix and retry
+      if (emailVal.isNotEmpty) {
+        await StorageService.saveUserEmail(emailVal);
+      }
       // Submitted: wait for verification (status 1) until the server says
       // otherwise.
       await StorageService.saveIsProfileStatus(1);
+      await profileUpdateController.fetchProfileForAdmin();
       _refreshAdminProfile();
     } catch (e) {
       Get.snackbar('Error', e.toString());

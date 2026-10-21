@@ -5,7 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:urbantutorsapp/widgets/AdminDrawer.dart';
 import 'package:flutter/services.dart';
-import 'package:geocoding/geocoding.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:urbantutorsapp/utils/geo_helper.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
@@ -124,12 +124,11 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _c.refreshAll());
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _hydrate();
       if (_master.masterData.value == null) {
-        await _master.fetchMasterData();
+        _master.fetchMasterData();
       }
-      if (_p.adminProfileData.value == null && !_p.isLoading.value) {
-        await _p.fetchProfileForAdmin();
-      }
+      await _p.fetchProfileForAdmin();
       await _hydrate();
     });
 
@@ -163,25 +162,114 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   // -------------------- Data helpers --------------------
 
   String? _resolveImageUrl(String? path) {
-    if (path == null || path.isEmpty) return null;
-    if (path.startsWith('http')) return path;
-    const base = 'https://urbantutors.pro/'; // TODO: replace with your API host
-    return '$base$path';
+    if (path == null) return null;
+    final trimmed = path.trim();
+    if (trimmed.isEmpty ||
+        trimmed.toLowerCase() == 'null' ||
+        trimmed.toLowerCase() == 'undefined') {
+      return null;
+    }
+    if (trimmed.startsWith('data:image')) return trimmed;
+
+    // Detect corrupted URL from previous versions (e.g. https://urbantutors.pro/data/user/...)
+    if (trimmed.contains('urbantutors.pro/data/') ||
+        trimmed.contains('urbantutors.pro/storage/') ||
+        trimmed.contains('urbantutors.pro/var/')) {
+      for (final marker in ['/data/', '/storage/', '/var/']) {
+        final idx = trimmed.indexOf(marker);
+        if (idx != -1) {
+          final localPath = trimmed.substring(idx);
+          if (File(localPath).existsSync()) return localPath;
+        }
+      }
+      return null;
+    }
+
+    // Existing local file on device
+    if (File(trimmed).existsSync() ||
+        trimmed.startsWith('/data/') ||
+        trimmed.startsWith('/storage/') ||
+        trimmed.startsWith('/var/') ||
+        trimmed.startsWith('/private/') ||
+        trimmed.startsWith('/Users/')) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final cleanPath = trimmed.replaceAll(r'\', '/');
+    final normalized = cleanPath.startsWith('/') ? cleanPath.substring(1) : cleanPath;
+    return 'https://urbantutors.pro/$normalized';
   }
 
   Future<void> _hydrate() async {
     final p = _p.adminProfileData.value;
-    if (p == null) return;
+    if (p == null) {
+      final cachedEmail = await StorageService.getUserEmail();
+      if (cachedEmail != null &&
+          cachedEmail.isNotEmpty &&
+          cachedEmail.toLowerCase() != 'null' &&
+          _emailCtrl.text.isEmpty) {
+        if (mounted) setState(() => _emailCtrl.text = cachedEmail);
+      }
+      final cachedLogo = await StorageService.getAgencyLogo();
+      if (cachedLogo != null && cachedLogo.isNotEmpty && _agencyLogoUrl == null) {
+        final resolved = _resolveImageUrl(cachedLogo);
+        if (resolved != null && mounted) setState(() => _agencyLogoUrl = resolved);
+      }
+      return;
+    }
     print("all Admin Profile Data $p");
 
     if (!mounted) return;
+
+    final resolvedProfilePic = _resolveImageUrl(p.profilePicture);
+    var resolvedAgencyLogo = _resolveImageUrl(p.agencyLogo);
+
+    if (resolvedAgencyLogo != null &&
+        resolvedAgencyLogo.isNotEmpty &&
+        !resolvedAgencyLogo.startsWith('/data/') &&
+        !resolvedAgencyLogo.startsWith('/storage/')) {
+      await StorageService.saveAgencyLogo(resolvedAgencyLogo);
+    } else {
+      final cachedLogo = await StorageService.getAgencyLogo();
+      if (cachedLogo != null && cachedLogo.isNotEmpty) {
+        final resolved = _resolveImageUrl(cachedLogo);
+        if (resolved != null && resolved.isNotEmpty) {
+          resolvedAgencyLogo = resolved;
+        }
+      }
+      if (resolvedAgencyLogo == null || resolvedAgencyLogo.isEmpty) {
+        if (_agencyLogo != null) {
+          resolvedAgencyLogo = _agencyLogo!.path;
+        } else if (_agencyLogoUrl != null && _agencyLogoUrl!.isNotEmpty) {
+          resolvedAgencyLogo = _agencyLogoUrl;
+        }
+      }
+    }
+
+    final serverEmail = (p.email ?? '').toString().trim();
+    String finalEmail = (serverEmail.toLowerCase() == 'null') ? '' : serverEmail;
+    if (finalEmail.isNotEmpty) {
+      await StorageService.saveUserEmail(finalEmail);
+    } else {
+      final cachedEmail = await StorageService.getUserEmail();
+      if (cachedEmail != null &&
+          cachedEmail.isNotEmpty &&
+          cachedEmail.toLowerCase() != 'null') {
+        finalEmail = cachedEmail;
+      }
+    }
 
     // Populate text controllers if server returned values
     setState(() {
       _fullNameCtrl.text = (p.fullName ?? p.tutorburoName ?? '').toString().trim();
       _agencyNameCtrl.text = (p.agencyName ?? '').toString().trim();
       _phoneCtrl.text = (p.phone ?? p.tutorburoMobile ?? '').toString().trim();
-      _emailCtrl.text = (p.email ?? '').toString().trim();
+      if (finalEmail.isNotEmpty) {
+        _emailCtrl.text = finalEmail;
+      }
       _localityCtrl.text = (p.location ?? '').toString().trim();
       _bussinessInYearCtrl.text = (p.yearInBussiness?.toString() ?? '').trim();
       _fbPageLinkCtrl.text = (p.fbLink ?? '').toString();
@@ -194,8 +282,12 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       _accountNumberCtrl.text = (p.accountNumber ?? '').toString().trim();
       _ifscCodeCtrl.text = (p.ifscCode ?? '').toString().trim();
 
-      _profileImageUrl = _resolveImageUrl(p.profilePicture);
-      _agencyLogoUrl = _resolveImageUrl(p.agencyLogo);
+      if (resolvedProfilePic != null && resolvedProfilePic.isNotEmpty) {
+        _profileImageUrl = resolvedProfilePic;
+      }
+      if (resolvedAgencyLogo != null && resolvedAgencyLogo.isNotEmpty) {
+        _agencyLogoUrl = resolvedAgencyLogo;
+      }
 
       _latitude = p.latitude;
       _longitude = p.longitude;
@@ -210,7 +302,8 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   Future<String?> _fileToBase64(XFile? file) async {
     if (file == null) return null;
     final bytes = await File(file.path).readAsBytes();
-    final ext = file.path.split('.').last.toLowerCase();
+    String ext = file.path.split('.').last.toLowerCase();
+    if (ext == 'jpg') ext = 'jpeg';
     return "data:image/$ext;base64,${base64Encode(bytes)}";
   }
 
@@ -280,17 +373,37 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
 
   Future<void> _pickImage(ImageSource source, {required bool isAgency}) async {
     final picked = await _picker.pickImage(
-        source: source, maxWidth: 1280, maxHeight: 1280, imageQuality: 80);
+      source: source,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 65,
+    );
     if (picked != null) {
-      setState(() {
-        if (isAgency) {
-          _agencyLogo = picked;
-        } else {
-          _profileImage = picked;
-        }
-      });
+      String persistentPath = picked.path;
+      try {
+        final dir = await getApplicationDocumentsDirectory();
+        final ext = picked.path.split('.').last;
+        final filename = isAgency
+            ? 'persistent_agency_logo.$ext'
+            : 'persistent_profile_image.$ext';
+        final target = File('${dir.path}/$filename');
+        final copied = await File(picked.path).copy(target.path);
+        persistentPath = copied.path;
+      } catch (e) {
+        debugPrint('Could not copy image to persistent app storage: $e');
+      }
+
+      if (isAgency) {
+        _agencyLogo = XFile(persistentPath);
+        _agencyLogoUrl = persistentPath;
+        await StorageService.saveAgencyLogo(persistentPath);
+      } else {
+        _profileImage = XFile(persistentPath);
+        _profileImageUrl = persistentPath;
+      }
+      if (mounted) setState(() {});
     }
-    if (mounted) Navigator.pop(context);
+    if (mounted && Navigator.canPop(context)) Navigator.pop(context);
   }
 
   void _showPickerOptions({required bool isAgency}) {
@@ -311,21 +424,25 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
               title: const Text("Gallery"),
               onTap: () => _pickImage(ImageSource.gallery, isAgency: isAgency),
             ),
-            if ((isAgency ? _agencyLogo : _profileImage) != null)
+            if ((isAgency
+                ? (_agencyLogo != null || _agencyLogoUrl != null)
+                : (_profileImage != null || _profileImageUrl != null)))
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
                 title: const Text("Remove"),
-                onTap: () {
-                  setState(() {
-                    if (isAgency) {
-                      _agencyLogo = null;
-                      _agencyLogoUrl = null;
-                    } else {
-                      _profileImage = null;
-                      _profileImageUrl = null;
-                    }
-                  });
-                  Navigator.pop(context);
+                onTap: () async {
+                  if (isAgency) {
+                    _agencyLogo = null;
+                    _agencyLogoUrl = null;
+                    await StorageService.saveAgencyLogo('');
+                  } else {
+                    _profileImage = null;
+                    _profileImageUrl = null;
+                  }
+                  if (mounted) setState(() {});
+                  if (mounted && Navigator.canPop(context)) {
+                    Navigator.pop(context);
+                  }
                 },
               ),
           ],
@@ -338,7 +455,34 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   ImageProvider? _profileImageProvider() {
     if (_profileImage != null) return FileImage(File(_profileImage!.path));
     if (_profileImageUrl != null && _profileImageUrl!.isNotEmpty) {
-      return NetworkImage(_profileImageUrl!);
+      final url = _profileImageUrl!.trim();
+      if (url.startsWith('data:image')) {
+        try {
+          final commaIdx = url.indexOf(',');
+          if (commaIdx != -1) {
+            final b64 = url.substring(commaIdx + 1);
+            return MemoryImage(base64Decode(b64));
+          }
+        } catch (_) {}
+      }
+      if (File(url).existsSync()) {
+        return FileImage(File(url));
+      }
+      if (url.contains('urbantutors.pro/data/') || url.contains('urbantutors.pro/storage/')) {
+        for (final m in ['/data/', '/storage/']) {
+          final idx = url.indexOf(m);
+          if (idx != -1 && File(url.substring(idx)).existsSync()) {
+            return FileImage(File(url.substring(idx)));
+          }
+        }
+        return null;
+      }
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        return NetworkImage(url);
+      }
+      final clean = url.replaceAll(r'\', '/');
+      final normalized = clean.startsWith('/') ? clean.substring(1) : clean;
+      return NetworkImage('https://urbantutors.pro/$normalized');
     }
     return null;
   }
@@ -346,7 +490,34 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   ImageProvider? _agencyLogoProvider() {
     if (_agencyLogo != null) return FileImage(File(_agencyLogo!.path));
     if (_agencyLogoUrl != null && _agencyLogoUrl!.isNotEmpty) {
-      return NetworkImage(_agencyLogoUrl!);
+      final url = _agencyLogoUrl!.trim();
+      if (url.startsWith('data:image')) {
+        try {
+          final commaIdx = url.indexOf(',');
+          if (commaIdx != -1) {
+            final b64 = url.substring(commaIdx + 1);
+            return MemoryImage(base64Decode(b64));
+          }
+        } catch (_) {}
+      }
+      if (File(url).existsSync()) {
+        return FileImage(File(url));
+      }
+      if (url.contains('urbantutors.pro/data/') || url.contains('urbantutors.pro/storage/')) {
+        for (final m in ['/data/', '/storage/']) {
+          final idx = url.indexOf(m);
+          if (idx != -1 && File(url.substring(idx)).existsSync()) {
+            return FileImage(File(url.substring(idx)));
+          }
+        }
+        return null;
+      }
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        return NetworkImage(url);
+      }
+      final clean = url.replaceAll(r'\', '/');
+      final normalized = clean.startsWith('/') ? clean.substring(1) : clean;
+      return NetworkImage('https://urbantutors.pro/$normalized');
     }
     return null;
   }
@@ -371,14 +542,22 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       }
     }
 
+    final emailVal = _emailCtrl.text.trim();
+    final agencyNameVal = _agencyNameCtrl.text.trim();
+    final businessYearVal = _bussinessInYearCtrl.text.trim();
+    final fullNameVal = _fullNameCtrl.text.trim();
+    final phoneVal = _phoneCtrl.text.trim();
+
     final Map<String, dynamic> payload = {
       "user_id": userId,
       if (profileId != null) "tutorburo_profile_id": profileId,
-      "full_name": _fullNameCtrl.text.trim(),
-      "phone": _phoneCtrl.text.trim(),
-      "email": _emailCtrl.text.trim(),
-      "agency_name": _agencyNameCtrl.text.trim(),
-      "year_in_bussiness": _bussinessInYearCtrl.text.trim(),
+      "full_name": fullNameVal,
+      "phone": phoneVal,
+      "email": emailVal,
+      "tutor_bureau_email": emailVal,
+      "agency_name": agencyNameVal,
+      "year_in_bussiness": businessYearVal,
+      "year_in_business": businessYearVal,
       "fb_link": _fbPageLinkCtrl.text.trim(),
       "insta_link": _instaLinkCtrl.text.trim(),
       "tel_link": _teleLinkCtrl.text.trim(),
@@ -394,16 +573,40 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       "ifsc_code": _ifscCodeCtrl.text.trim(),
     };
 
-    if (profileBase64 != null) {
+    if (profileBase64 != null && profileBase64.isNotEmpty) {
       payload['profile_picture'] = profileBase64;
-    } else if (stored?.profilePicture != null) {
-      payload['profile_picture'] = stored!.profilePicture;
+    } else {
+      final existingPic = stored?.profilePicture;
+      if (existingPic != null && existingPic.isNotEmpty) {
+        if (!existingPic.startsWith('http') && File(existingPic).existsSync()) {
+          final localB64 = await _fileToBase64(XFile(existingPic));
+          if (localB64 != null && localB64.isNotEmpty) {
+            payload['profile_picture'] = localB64;
+          }
+        } else if (!existingPic.contains('urbantutors.pro/data/') &&
+            !existingPic.startsWith('/data/') &&
+            !existingPic.startsWith('/storage/')) {
+          payload['profile_picture'] = existingPic;
+        }
+      }
     }
 
-    if (agencyBase64 != null) {
+    if (agencyBase64 != null && agencyBase64.isNotEmpty) {
       payload['agency_logo'] = agencyBase64;
-    } else if (stored?.agencyLogo != null) {
-      payload['agency_logo'] = stored!.agencyLogo;
+    } else {
+      final existingLogo = stored?.agencyLogo ?? await StorageService.getAgencyLogo();
+      if (existingLogo != null && existingLogo.isNotEmpty) {
+        if (!existingLogo.startsWith('http') && File(existingLogo).existsSync()) {
+          final localB64 = await _fileToBase64(XFile(existingLogo));
+          if (localB64 != null && localB64.isNotEmpty) {
+            payload['agency_logo'] = localB64;
+          }
+        } else if (!existingLogo.contains('urbantutors.pro/data/') &&
+            !existingLogo.startsWith('/data/') &&
+            !existingLogo.startsWith('/storage/')) {
+          payload['agency_logo'] = existingLogo;
+        }
+      }
     }
 
     return payload;
@@ -433,15 +636,30 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
         return;
       }
 
+      final emailVal = _emailCtrl.text.trim();
+      if (emailVal.isNotEmpty) {
+        await StorageService.saveUserEmail(emailVal);
+      }
+      if (_agencyLogo != null) {
+        await StorageService.saveAgencyLogo(_agencyLogo!.path);
+      }
+
       final bruaeProfileRequest = await _buildUpdatePayload(userId);
 
       final ok = await _p.updateAdminProfile(bruaeProfileRequest);
       if (ok == true) {
+        if (emailVal.isNotEmpty) {
+          await StorageService.saveUserEmail(emailVal);
+        }
         await _p.fetchProfileForAdmin();
         await _hydrate();
         setState(() {
-          _profileImage = null;
-          _agencyLogo = null;
+          if (_profileImageUrl != null && _profileImageUrl!.isNotEmpty) {
+            _profileImage = null;
+          }
+          if (_agencyLogoUrl != null && _agencyLogoUrl!.isNotEmpty) {
+            _agencyLogo = null;
+          }
         });
       }
     } catch (e) {
@@ -1041,7 +1259,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       );
 }
 
-class _EditableCircle extends StatelessWidget {
+class _EditableCircle extends StatefulWidget {
   const _EditableCircle({
     required this.size,
     required this.borderColor,
@@ -1059,10 +1277,26 @@ class _EditableCircle extends StatelessWidget {
   final bool showEditBadge;
 
   @override
+  State<_EditableCircle> createState() => _EditableCircleState();
+}
+
+class _EditableCircleState extends State<_EditableCircle> {
+  bool _loadFailed = false;
+
+  @override
+  void didUpdateWidget(covariant _EditableCircle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.image != widget.image) {
+      _loadFailed = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final effectiveImage = !_loadFailed ? widget.image : null;
     return SizedBox(
-      width: size,
-      height: size,
+      width: widget.size,
+      height: widget.size,
       child: Stack(
         children: [
           // Avatar circle with border
@@ -1071,35 +1305,41 @@ class _EditableCircle extends StatelessWidget {
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: borderColor, width: 1),
+                border: Border.all(color: widget.borderColor, width: 1),
               ),
               child: Material(
                 color: Colors.transparent,
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: onEdit,
+                  onTap: widget.onEdit,
                   child: CircleAvatar(
-                    backgroundImage: image,
+                    backgroundImage: effectiveImage,
+                    onBackgroundImageError: effectiveImage != null
+                        ? (exception, stackTrace) {
+                            debugPrint('Error loading avatar image: $exception');
+                            if (mounted) setState(() => _loadFailed = true);
+                          }
+                        : null,
                     backgroundColor: Colors.grey.shade300,
-                    child: image == null ? fallbackChild : null,
+                    child: (effectiveImage == null || _loadFailed) ? widget.fallbackChild : null,
                   ),
                 ),
               ),
             ),
           ),
-          if (showEditBadge)
+          if (widget.showEditBadge)
             Positioned(
               bottom: 4,
               right: 4,
               child: InkWell(
-                onTap: onEdit,
+                onTap: widget.onEdit,
                 child: CircleAvatar(
-                  radius: size < 80 ? 10 : 14,
+                  radius: widget.size < 80 ? 10 : 14,
                   backgroundColor: AppColors.primaryColor,
                   child: Icon(
                     Icons.camera_alt,
-                    size: size < 80 ? 10 : 14,
+                    size: widget.size < 80 ? 10 : 14,
                     color: Colors.white,
                   ),
                 ),

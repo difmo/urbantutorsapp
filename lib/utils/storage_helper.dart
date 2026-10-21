@@ -17,12 +17,16 @@ class StorageService {
   static const String _leadStatus = 'lead_status';
   static const String _teachingModeKey = 'teaching_mode';
   static const String _idTypeKey = 'id_type';
+  static const String _userEmailKey = 'user_email';
+  static const String _agencyLogoKey = 'agency_logo';
 
   // In-memory cache ensures zero crashes if platform channel fails
   static String? _cachedToken;
   static String? _cachedUserId;
   static String? _cachedUserName;
   static String? _cachedUserPhone;
+  static String? _cachedUserEmail;
+  static String? _cachedAgencyLogo;
   static String? _cachedLeadStatus;
   static String? _cachedRole;
   static int? _cachedRoleId;
@@ -33,6 +37,12 @@ class StorageService {
 
   /// Synchronous in-memory access to the current cached user name
   static String? get cachedUserName => _cachedUserName;
+
+  /// Synchronous in-memory access to the current cached user email
+  static String? get cachedUserEmail => _cachedUserEmail;
+
+  /// Synchronous in-memory access to the current cached agency logo
+  static String? get cachedAgencyLogo => _cachedAgencyLogo;
 
   /// Synchronous in-memory access to the current cached teaching mode
   static String? get cachedTeachingMode => _cachedTeachingMode;
@@ -46,6 +56,8 @@ class StorageService {
     _cachedUserId = null;
     _cachedUserName = null;
     _cachedUserPhone = null;
+    _cachedUserEmail = null;
+    _cachedAgencyLogo = null;
     _cachedLeadStatus = null;
     _cachedRole = null;
     _cachedRoleId = null;
@@ -366,6 +378,139 @@ class StorageService {
       return _cachedLeadStatus;
     } catch (_) {
       return _cachedLeadStatus;
+    }
+  }
+
+  static Future<void> saveUserEmail(String email) async {
+    final clean = email.trim();
+    if (clean.isEmpty) return;
+    _cachedUserEmail = clean;
+    try {
+      final prefs = await _getPrefs();
+      if (prefs != null) {
+        await Future.wait([
+          prefs.setString(_userEmailKey, clean),
+          prefs.setString('email', clean),
+          prefs.setString('tutor_bureau_email', clean),
+          prefs.setString('tutorburo_email', clean),
+          prefs.setString('bureau_email', clean),
+        ]);
+      }
+    } catch (_) {}
+  }
+
+  static Future<String?> getUserEmail() async {
+    try {
+      if (_cachedUserEmail != null && _cachedUserEmail!.trim().isNotEmpty) {
+        return _cachedUserEmail!.trim();
+      }
+      final prefs = await _getPrefs();
+      if (prefs == null) return _cachedUserEmail;
+
+      for (final key in [
+        _userEmailKey,
+        'email',
+        'tutor_bureau_email',
+        'tutorburo_email',
+        'bureau_email',
+      ]) {
+        final val = prefs.getString(key);
+        if (val != null && val.trim().isNotEmpty) {
+          _cachedUserEmail = val.trim();
+          return _cachedUserEmail;
+        }
+      }
+      return _cachedUserEmail;
+    } catch (_) {
+      return _cachedUserEmail;
+    }
+  }
+
+  static Future<void> saveAgencyLogo(String logo) async {
+    final clean = logo.trim();
+    if (clean.isEmpty ||
+        clean.toLowerCase() == 'null' ||
+        clean.toLowerCase() == 'undefined' ||
+        clean.contains('urbantutors.pro/data/') ||
+        clean.contains('urbantutors.pro/storage/') ||
+        clean.contains('urbantutors.pro/var/')) {
+      _cachedAgencyLogo = null;
+      try {
+        final prefs = await _getPrefs();
+        if (prefs != null) {
+          await Future.wait([
+            prefs.remove(_agencyLogoKey),
+            prefs.remove('agency_logo'),
+            prefs.remove('logo'),
+            prefs.remove('agencyLogo'),
+            prefs.remove('bureau_logo'),
+            prefs.remove('tutorburo_logo'),
+          ]);
+        }
+      } catch (_) {}
+      return;
+    }
+    _cachedAgencyLogo = clean;
+    try {
+      final prefs = await _getPrefs();
+      if (prefs != null) {
+        await Future.wait([
+          prefs.setString(_agencyLogoKey, clean),
+          prefs.setString('agency_logo', clean),
+          prefs.setString('logo', clean),
+          prefs.setString('agencyLogo', clean),
+          prefs.setString('bureau_logo', clean),
+          prefs.setString('tutorburo_logo', clean),
+        ]);
+      }
+    } catch (_) {}
+  }
+
+  static Future<String?> getAgencyLogo() async {
+    try {
+      if (_cachedAgencyLogo != null &&
+          _cachedAgencyLogo!.trim().isNotEmpty &&
+          _cachedAgencyLogo!.trim().toLowerCase() != 'null' &&
+          _cachedAgencyLogo!.trim().toLowerCase() != 'undefined') {
+        final cached = _cachedAgencyLogo!.trim();
+        if (cached.contains('urbantutors.pro/data/') ||
+            cached.contains('urbantutors.pro/storage/') ||
+            cached.contains('urbantutors.pro/var/')) {
+          _cachedAgencyLogo = null;
+        } else {
+          return cached;
+        }
+      }
+      final prefs = await _getPrefs();
+      if (prefs == null) return _cachedAgencyLogo;
+
+      for (final key in [
+        _agencyLogoKey,
+        'agency_logo',
+        'logo',
+        'agencyLogo',
+        'bureau_logo',
+        'tutorburo_logo',
+      ]) {
+        final val = prefs.getString(key);
+        if (val != null &&
+            val.trim().isNotEmpty &&
+            val.trim().toLowerCase() != 'null' &&
+            val.trim().toLowerCase() != 'undefined') {
+          final trimmed = val.trim();
+          if (trimmed.contains('urbantutors.pro/data/') ||
+              trimmed.contains('urbantutors.pro/storage/') ||
+              trimmed.contains('urbantutors.pro/var/')) {
+            await prefs.remove(key);
+            continue;
+          }
+          _cachedAgencyLogo = trimmed;
+          return _cachedAgencyLogo;
+        }
+      }
+      return _cachedAgencyLogo;
+    } catch (_) {
+      return _cachedAgencyLogo;
     }
   }
 

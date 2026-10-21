@@ -934,6 +934,8 @@ class ProfileUpdateController extends GetxController {
         backgroundColor: Colors.green,
         colorText: Colors.white,
       );
+      // Ensure admin profile data is immediately refreshed from the server
+      await fetchProfileForAdmin();
       return true;
     } on TimeoutException catch (te) {
       debugPrint("⏱ Timeout: $te");
