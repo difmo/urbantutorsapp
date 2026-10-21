@@ -79,15 +79,12 @@ class _OTPScreenState extends State<OTPScreen> {
         final roleId = (userData?.roles.isNotEmpty == true)
             ? userData!.roles[0].roleId
             : widget.roleId;
-        final profileStatus = (roleId == Roles.student) ? 2 : (userData?.profileStatus ?? 0);
-        if (roleId == Roles.student) {
-          await StorageService.saveIsProfileStatus(2);
-        }
+        final profileStatus = userData?.profileStatus ?? 0;
+        await StorageService.saveIsProfileStatus(profileStatus);
 
         final dashboard = homeScreenFor(roleId, profileStatus);
 
         if (!mounted) return;
-        // Navigate immediately so user doesn't wait
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(builder: (_) => dashboard),
@@ -100,26 +97,28 @@ class _OTPScreenState extends State<OTPScreen> {
         });
         Session.resetControllers();
       } else {
-        // Fallback: Open app immediately
         if (!mounted) return;
-        final dashboard = homeScreenFor(widget.roleId, 2);
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => dashboard),
-          (route) => false,
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              loginResponse.message.isNotEmpty
+                  ? loginResponse.message
+                  : 'Invalid OTP. Please check and try again.',
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
-        Session.resetControllers();
       }
     } catch (e) {
       if (!mounted) return;
-      // Fallback: Open app immediately
-      final dashboard = homeScreenFor(widget.roleId, 2);
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => dashboard),
-        (route) => false,
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Verification error: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
-      Session.resetControllers();
+    } finally {
+      if (mounted) setState(() => isVerifying = false);
     }
   }
 

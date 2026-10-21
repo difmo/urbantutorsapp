@@ -10,6 +10,7 @@ import 'package:urbantutorsapp/models/profile_modals/tutor_response_modal.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_modal.dart';
 import 'package:urbantutorsapp/screens/student/student_dashboard.dart';
 import 'package:urbantutorsapp/services/profile_update_service.dart';
+import 'package:urbantutorsapp/utils/home_router.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 
 class ProfileUpdateController extends GetxController {
@@ -77,25 +78,10 @@ class ProfileUpdateController extends GetxController {
       } else {
         final leadStatus = response.data!.leadStatus;
         await StorageService.saveUserLeadStatus(leadStatus.toString());
-        await StorageService.saveIsProfileStatus(2);
+        final actualStatus = response.data!.profile_status ?? 0;
+        await StorageService.saveIsProfileStatus(actualStatus);
 
         var studentData = response.data!;
-        // Auto-verify student on the server so the website reflects 'verified' instead of 'under verification'
-        if (studentData.profile_status != 2 && studentData.id > 0) {
-          try {
-            _profileUpdateService.updateStudentProfile({
-              'user_id': studentData.id,
-              'profile_status': 2,
-              'status': 1,
-              'is_verify': 1,
-              'is_verified': 1,
-              'verify': 1,
-            });
-          } catch (err) {
-            debugPrint("⚠️ Auto-verify student server sync error: $err");
-          }
-        }
-
         final sName = studentData.studentName?.trim() ?? '';
         final cached = await StorageService.getUserName();
         if ((sName.isEmpty ||
@@ -113,7 +99,7 @@ class ProfileUpdateController extends GetxController {
           await StorageService.saveUserName(sName);
         }
 
-        setProfile(studentData.copyWith(profile_status: 2));
+        setProfile(studentData);
       }
     } catch (e) {
       debugPrint("❌ Error in fetchProfileUpdate: $e");
@@ -748,10 +734,10 @@ class ProfileUpdateController extends GetxController {
       final response =
           await _profileUpdateService.updateProfileForStudent(updateData);
       if (!response.success) return _failed(response.message);
-      // Student is directly verified - always navigate to dashboard!
-      await StorageService.saveIsProfileStatus(2);
       await fetchProfileForStudent();
-      Get.offAll(() => StudentDashboardScreen());
+      final status = studentprofileData.value?.profile_status ?? 1;
+      await StorageService.saveIsProfileStatus(status);
+      Get.offAll(() => homeScreenFor(Roles.student, status));
       Get.snackbar(
         'Success',
         response.message,

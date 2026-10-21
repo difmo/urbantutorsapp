@@ -125,50 +125,12 @@ class AuthController extends GetxController {
         return res;
       }
 
-      // Bypass / fallback: allow any OTP to enter immediately
-      final parsedRoleId = int.tryParse(roleId) ?? 3;
-      final existingToken = await StorageService.getToken();
-      final effectiveToken = (existingToken != null && existingToken.isNotEmpty)
-          ? existingToken
-          : 'demo_token_${DateTime.now().millisecondsSinceEpoch}';
-
-      final fallbackUserData = UserData(
-        id: 1,
-        profileStatus: 2,
-        name: name.isNotEmpty ? name : 'Urban User',
-        mobile: mobile,
-        createdAt: DateTime.now().toIso8601String(),
-        updatedAt: DateTime.now().toIso8601String(),
-        roles: [
-          Role(
-            roleId: parsedRoleId,
-            roleName: parsedRoleId == 2
-                ? 'Tutor'
-                : (parsedRoleId == 5 ? 'Tutor Bureau' : 'Student'),
-          ),
-        ],
-      );
-
-      final fallbackResponse = LoginResponse(
-        success: true,
-        message: 'OTP Verified successfully',
-        data: LoginData(
-          token: effectiveToken,
-          userData: fallbackUserData,
-        ),
-      );
-
-      token.value = effectiveToken;
-      await StorageService.saveUserSession(
-        token: effectiveToken,
-        roleId: parsedRoleId,
-        profileStatus: 2,
-        userId: 1,
-        userName: fallbackUserData.name,
-        userPhone: mobile,
-      );
-
-      return fallbackResponse;
+      // Verification failed - do not allow unverified bypass
+      return res ??
+          LoginResponse(
+            success: false,
+            message: 'OTP verification failed. Please check the code and try again.',
+          );
     } finally {
       isLoading.value = false;
     }
