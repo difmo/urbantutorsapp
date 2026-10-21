@@ -116,13 +116,14 @@ class _AdminDashboardState extends State<AdminDashboard>
     final accent = AppColors.accentColor;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F8FA),
       key: _scaffoldKey,
-      extendBodyBehindAppBar: true,
+      extendBodyBehindAppBar: false,
       endDrawer: Admindrawer(),
       appBar: AppBar(
         elevation: 0, // cleaner edge; we'll draw our own line
-        backgroundColor: Colors.transparent,
-        toolbarHeight: 88,
+        backgroundColor: primary,
+        toolbarHeight: 80,
         titleSpacing: 0,
         systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
@@ -253,38 +254,42 @@ class _AdminDashboardState extends State<AdminDashboard>
           );
         }),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(38),
+          preferredSize: const Size.fromHeight(44),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Divider(
-                height: 2,
+                height: 1,
                 thickness: 1,
-                color: Colors.white.withValues(alpha: 0.28),
+                color: Colors.white.withOpacity(0.25),
               ),
               TabBar(
                 tabAlignment: TabAlignment.center,
                 controller: _tabController,
                 isScrollable: true,
                 labelPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 padding: EdgeInsets.zero,
                 indicatorPadding: EdgeInsets.zero,
-                // visual tweaks
                 labelColor: Colors.white,
                 unselectedLabelColor: Colors.white70,
                 indicatorColor: Colors.white,
-                indicatorWeight: 2,
+                indicatorWeight: 3,
+                indicatorSize: TabBarIndicatorSize.label,
                 overlayColor: WidgetStateProperty.all(Colors.transparent),
                 splashFactory: NoSplash.splashFactory,
-                // (Optional) slightly smaller text to visually reduce height
-                labelStyle: const TextStyle(fontSize: 13),
-                unselectedLabelStyle: const TextStyle(fontSize: 13),
+                labelStyle: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
                 tabs: _tabs
                     .map(
-                      (t) => Center(
-                        child:
-                            Text(t, maxLines: 1, overflow: TextOverflow.fade),
+                      (t) => Tab(
+                        child: Text(t, maxLines: 1, overflow: TextOverflow.fade),
                       ),
                     )
                     .toList(),
@@ -369,23 +374,18 @@ class _AdminDashboardState extends State<AdminDashboard>
                 );
               }
 
-              return Container(
-                margin: EdgeInsets.only(top: 150),
-                child: ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final lead = filtered[index];
-                    return GestureDetector(
-                      onTap: () => _openDetails(lead),
-                      child: _LeadCard(
-                        lead: lead,
-                        onReadMore: () => _openDetails(lead),
-                      ),
-                    );
-                  },
-                ),
+              return ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics()),
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final lead = filtered[index];
+                  return _LeadCard(
+                    lead: lead,
+                    onReadMore: () => _openDetails(lead),
+                  );
+                },
               );
             }),
           );
@@ -566,81 +566,281 @@ class _LeadCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasBoard = lead.boardName.trim().isNotEmpty &&
+        lead.boardName.trim().toLowerCase() != 'null' &&
+        lead.boardName.trim() != '—';
+    final hasMaxTutors = (int.tryParse(lead.leadCount) ?? 0) > 0;
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        border: Border.all(width: 1, color: AppColors.primaryColor),
-        borderRadius: const BorderRadius.all(Radius.circular(8)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.primaryColor.withOpacity(0.18),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.04),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    const Text(
-                      'Lead No: ',
-                      style: TextStyle(
-                        color: AppColors.textColor,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text("${lead.id}",
-                        style: const TextStyle(color: Colors.red)),
-                  ],
-                ),
-                Text(
-                  lead.createdAt != null ? _fmtDate(lead.createdAt!) : '',
-                  style: const TextStyle(color: Colors.grey),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            _kv(Icons.person, 'Name', lead.studentName),
-            const SizedBox(height: 6),
-            if (lead.boardName.trim().isNotEmpty && lead.boardName.trim() != 'null') ...[
-              _kv(Icons.school, 'Board', lead.boardName.trim()),
-              const SizedBox(height: 4),
-            ],
-            _kv(Icons.school, 'Class', lead.courseName),
-            const SizedBox(height: 4),
-            _kv(Icons.book, 'Subject', lead.subjectName),
-            const SizedBox(height: 4),
-            _kv(Icons.location_on, 'Location',
-                _cleanLocation(lead.location, lead.state)),
-            const SizedBox(height: 6),
-            Column(
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onReadMore,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LeadMetaRow(
-                  icon: Icons.switch_video,
-                  label: 'Mode',
-                  value: lead.mode,
-                  iconColor: AppColors.accentColor,
-                  // lead_count = max tutors who may grab this lead
-                  trailing: (int.tryParse(lead.leadCount) ?? 0) > 0
-                      ? leadCountPill('Max ${lead.leadCount}')
-                      : null,
+                // Header: Lead No + Date
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryColor.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Lead No: ',
+                            style: TextStyle(
+                              color: AppColors.primaryColor,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            '#${lead.id}',
+                            style: const TextStyle(
+                              color: Color(0xFFE53935),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (lead.createdAt != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.calendar_today_outlined,
+                              size: 13, color: Colors.grey.shade500),
+                          const SizedBox(width: 4),
+                          Text(
+                            _fmtDate(lead.createdAt!),
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                LeadMetaRow(
-                  icon: Icons.attach_money,
-                  label: 'Fee',
-                  value: "₹${lead.price}/Hr",
-                  iconColor: AppColors.accentColor,
-                  inlineLinkText: '(Read more)',
-                  onInlineLinkTap: onReadMore,
+                const SizedBox(height: 10),
+                Divider(height: 1, thickness: 1, color: Colors.grey.shade100),
+                const SizedBox(height: 10),
+
+                // Lead info rows
+                _infoRow(
+                  icon: Icons.person_outline_rounded,
+                  label: 'Name',
+                  value: lead.studentName.trim().isEmpty
+                      ? '—'
+                      : lead.studentName.trim(),
+                ),
+                if (hasBoard) ...[
+                  const SizedBox(height: 7),
+                  _infoRow(
+                    icon: Icons.account_balance_outlined,
+                    label: 'Board',
+                    value: lead.boardName.trim(),
+                  ),
+                ],
+                const SizedBox(height: 7),
+                _infoRow(
+                  icon: Icons.school_outlined,
+                  label: 'Class',
+                  value: lead.courseName.trim().isEmpty
+                      ? '—'
+                      : lead.courseName.trim(),
+                ),
+                const SizedBox(height: 7),
+                _infoRow(
+                  icon: Icons.menu_book_rounded,
+                  label: 'Subject',
+                  value: lead.subjectName.trim().isEmpty
+                      ? '—'
+                      : lead.subjectName.trim(),
+                ),
+                const SizedBox(height: 7),
+                _infoRow(
+                  icon: Icons.location_on_outlined,
+                  label: 'Location',
+                  value: _cleanLocation(lead.location, lead.state),
+                ),
+                const SizedBox(height: 7),
+
+                // Mode + Max Tutors Pill
+                Row(
+                  children: [
+                    _iconBox(Icons.videocam_outlined),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(
+                              text: 'Mode: ',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textColor,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                            TextSpan(
+                              text: lead.mode.trim().isEmpty
+                                  ? '—'
+                                  : lead.mode.trim(),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textColor,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (hasMaxTutors) leadCountPill('Max ${lead.leadCount}'),
+                  ],
+                ),
+                const SizedBox(height: 7),
+
+                // Fee + Read more
+                Row(
+                  children: [
+                    _iconBox(Icons.currency_rupee_rounded),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text(
+                            'Fee: ',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textColor,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          Text(
+                            "₹${lead.price}/Hr",
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryColor,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          GestureDetector(
+                            onTap: onReadMore,
+                            child: const Text(
+                              '(Read more)',
+                              style: TextStyle(
+                                color: Color(0xFF1976D2),
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  static Widget _iconBox(IconData icon) {
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        color: AppColors.accentColor.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, color: AppColors.accentColor, size: 16),
+    );
+  }
+
+  static Widget _infoRow({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _iconBox(icon),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$label: ',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textColor,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  TextSpan(
+                    text: value,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textColor,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ],
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -666,39 +866,6 @@ class _LeadCard extends StatelessWidget {
     return result.isEmpty ? '—' : result;
   }
 
-  static Widget _kv(IconData icon, String label, String text) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.accentColor, size: 18),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '$label: ',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textColor,
-                  ),
-                ),
-                TextSpan(
-                  text: text,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.textColor,
-                  ),
-                ),
-              ],
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-
   static String _fmtDate(DateTime d) {
     const months = [
       'Jan',
@@ -718,79 +885,28 @@ class _LeadCard extends StatelessWidget {
   }
 }
 
-class LeadMetaRow extends StatelessWidget {
-  const LeadMetaRow({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.iconColor,
-    this.inlineLinkText,
-    this.onInlineLinkTap,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color iconColor;
-  final String? inlineLinkText;
-  final VoidCallback? onInlineLinkTap;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, color: iconColor, size: 20),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                '$label: ',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textColor,
-                ),
-              ),
-              Text(value, style: const TextStyle(color: AppColors.textColor)),
-              if (inlineLinkText != null) ...[
-                const SizedBox(width: 4),
-                GestureDetector(
-                  onTap: onInlineLinkTap,
-                  child: Text(
-                    inlineLinkText!,
-                    style: const TextStyle(
-                      color: Colors.blue,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (trailing != null) ...[
-          const SizedBox(width: 8),
-          trailing!,
-        ],
-      ],
-    );
-  }
-}
-
 Widget leadCountPill(String text) {
   return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: const Color(0xFF2EA1FF),
-      borderRadius: BorderRadius.circular(14),
+      color: const Color(0xFF0088FF),
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF0088FF).withOpacity(0.28),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
+        ),
+      ],
     ),
     child: Text(
       text,
-      style: const TextStyle(color: Colors.white, fontSize: 12),
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w700,
+        fontSize: 11.5,
+        letterSpacing: 0.2,
+      ),
     ),
   );
 }
