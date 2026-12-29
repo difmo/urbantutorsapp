@@ -55,12 +55,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Align(
+                          const Align(
                             alignment: Alignment.centerLeft,
-                            child: Image.asset('assets/icons/urban.png',
-                                width: 64,
-                                height: 64,
-                                excludeFromSemantics: true),
+                            child: AppLogo(size: 72),
                           ),
                           const SizedBox(height: 28),
                           Text('Welcome to Urban Tutors',

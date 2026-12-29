@@ -4,6 +4,7 @@ library;
 export 'package:urbantutorsapp/theme/theme_constants.dart';
 export 'account_drawer.dart';
 export 'auth_page.dart';
+export 'app_logo.dart';
 export 'basics.dart';
 export 'format.dart';
 export 'lead_row.dart';

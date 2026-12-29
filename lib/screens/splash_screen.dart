@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
@@ -133,7 +134,7 @@ class _SplashScreenState extends State<SplashScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset('assets/icons/urban.png', width: 88, height: 88),
+              const AppLogo(size: 88),
               const SizedBox(height: 20),
               Text('Urban Tutors', style: text.headlineMedium),
               const SizedBox(height: 32),
