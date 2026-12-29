@@ -11,16 +11,16 @@ void main() async {
 
   // Print any runtime Flutter errors in bright red
   FlutterError.onError = (FlutterErrorDetails details) {
-    print('\x1B[91m══════════════════ [FLUTTER ERROR] ══════════════════\x1B[0m');
-    print('\x1B[91m${details.exceptionAsString()}\x1B[0m');
-    print('\x1B[91m═════════════════════════════════════════════════════\x1B[0m');
+    debugPrint('\x1B[91m══════════════════ [FLUTTER ERROR] ══════════════════\x1B[0m');
+    debugPrint('\x1B[91m${details.exceptionAsString()}\x1B[0m');
+    debugPrint('\x1B[91m═════════════════════════════════════════════════════\x1B[0m');
     FlutterError.presentError(details);
   };
 
   try {
     await dotenv.load(fileName: ".env");
   } catch (e) {
-    print('\x1B[91m[ENV ERROR] Failed to load .env: $e\x1B[0m');
+    debugPrint('\x1B[91m[ENV ERROR] Failed to load .env: $e\x1B[0m');
   }
   Session.registerControllers();
 

@@ -71,7 +71,7 @@ class StorageService {
     try {
       return await SharedPreferences.getInstance();
     } catch (e) {
-      print('\x1B[93m[StorageService WARNING] SharedPreferences channel error: $e\x1B[0m');
+      debugPrint('\x1B[93m[StorageService WARNING] SharedPreferences channel error: $e\x1B[0m');
       return null;
     }
   }
@@ -123,7 +123,7 @@ class StorageService {
         ]);
       }
     } catch (e) {
-      print('\x1B[93m[StorageService] saveUserSession error: $e\x1B[0m');
+      debugPrint('\x1B[93m[StorageService] saveUserSession error: $e\x1B[0m');
     }
   }
 
@@ -578,7 +578,7 @@ class StorageService {
         ]);
       }
     } catch (e) {
-      print('\x1B[93m[StorageService] saveTeachingMode error: $e\x1B[0m');
+      debugPrint('\x1B[93m[StorageService] saveTeachingMode error: $e\x1B[0m');
     }
   }
 
@@ -639,7 +639,7 @@ class StorageService {
         ]);
       }
     } catch (e) {
-      print('\x1B[93m[StorageService] saveIdType error: $e\x1B[0m');
+      debugPrint('\x1B[93m[StorageService] saveIdType error: $e\x1B[0m');
     }
   }
 

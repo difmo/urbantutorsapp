@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:urbantutorsapp/widgets/AdminDrawer.dart';
+import 'package:urbantutorsapp/widgets/admin_drawer.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 

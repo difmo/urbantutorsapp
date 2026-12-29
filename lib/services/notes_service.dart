@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
-import 'package:urbantutorsapp/models/notes_models.dart.dart';
+import 'package:urbantutorsapp/models/notes_models.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
 import 'package:urbantutorsapp/utils/api_config.dart';
 
 // Define BASE_URL for image URL construction
-String get BASE_URL => ApiConfig.serverHost;
+String get baseUrl => ApiConfig.serverHost;
 
 class NotesService {
   static String get _classesUrl => ApiConfig.fullGetClassesNotesUrl;
@@ -60,122 +60,92 @@ class NotesService {
     if (kDebugMode) debugPrint('[NOTES] $msg');
   }
 
-  Future<List<NotesClass>> fetchClasses(
-      {required int boardId, String type = 'Note'}) async {
-    _dbg('fetchClasses boardId=$boardId type=$type');
-
-    // 1. First fetch from master leadclassget (returns complete classes for all boards including NIOS)
-    try {
-      final res = await _post(ApiConfig.fullLeadClassGetUrl, {
-        'board_id': '$boardId',
-      });
-      _dbg('leadclassget status=${res.statusCode} body=${res.body}');
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final map = _decode(res);
-        final list = map['data'] is List ? map['data'] as List<dynamic> : const [];
-        if (list.isNotEmpty) {
-          return list
-              .map((e) => NotesClass.fromJson(e as Map<String, dynamic>))
-              .toList();
-        }
-      }
-    } catch (e) {
-      _dbg('leadclassget error: $e');
+  /// Posts [body] and returns the `data` list. Throws [ApiException] when the
+  /// request fails, so a server problem is never mistaken for "no content".
+  Future<List<T>> _fetchList<T>(
+    String url,
+    Map<String, String> body,
+    T Function(Map<String, dynamic>) fromJson,
+  ) async {
+    _dbg('POST $url body=$body');
+    final res = await _post(url, body);
+    _dbg('status=${res.statusCode} body=${res.body}');
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(
+          'Could not load content (${res.statusCode}). Please try again.');
     }
+    final data = _decode(res)['data'];
+    if (data is! List) return [];
+    return data.map((e) => fromJson(e as Map<String, dynamic>)).toList();
+  }
 
-    // 2. Fallback to getclasses if leadclassget returned empty
+  /// The typed endpoints respect the Note/PYQ filter. Some boards have no typed
+  /// entries for notes, so notes (only) fall back to the unfiltered master list.
+  Future<List<T>> _typedWithFallback<T>({
+    required String type,
+    required Future<List<T>> Function() typed,
+    required Future<List<T>> Function() master,
+  }) async {
+    if (type != 'Note') return typed();
+
+    ApiException? failure;
     try {
-      final res = await _post(_classesUrl, {
-        'board_id': '$boardId',
-        'type': type,
-      });
-      _dbg('getclasses status=${res.statusCode} body=${res.body}');
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final map = _decode(res);
-        final list = map['data'] is List ? map['data'] as List<dynamic> : const [];
-        return list
-            .map((e) => NotesClass.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-    } catch (e) {
-      _dbg('getclasses error: $e');
+      final list = await typed();
+      if (list.isNotEmpty) return list;
+    } on ApiException catch (e) {
+      failure = e;
     }
-
+    try {
+      final list = await master();
+      if (list.isNotEmpty) return list;
+    } on ApiException catch (e) {
+      _dbg('master list error: $e');
+    }
+    if (failure != null) throw failure;
     return [];
   }
+
+  Future<List<NotesClass>> fetchClasses(
+          {required int boardId, String type = 'Note'}) =>
+      _typedWithFallback(
+        type: type,
+        typed: () => _fetchList(_classesUrl,
+            {'board_id': '$boardId', 'type': type}, NotesClass.fromJson),
+        master: () => _fetchList(ApiConfig.fullLeadClassGetUrl,
+            {'board_id': '$boardId'}, NotesClass.fromJson),
+      );
 
   Future<List<NotesSubject>> fetchSubjects({
     required int boardId,
     required int classId,
     String type = 'Note',
-  }) async {
-    _dbg('fetchSubjects boardId=$boardId classId=$classId type=$type');
-
-    // 1. Try leadgetsubjects (reliable endpoint returning all real subjects for board and class)
-    try {
-      final res = await _post(ApiConfig.fullLeadGetSubjectsUrl, {
-        'board_id': '$boardId',
-        'class_id': '$classId',
-      });
-      _dbg('leadgetsubjects status=${res.statusCode} body=${res.body}');
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final map = _decode(res);
-        final list = map['data'] is List ? map['data'] as List<dynamic> : const [];
-        if (list.isNotEmpty) {
-          return list
-              .map((e) => NotesSubject.fromJson(e as Map<String, dynamic>))
-              .toList();
-        }
-      }
-    } catch (e) {
-      _dbg('leadgetsubjects error: $e');
-    }
-
-    // 2. Fallback to legacy getsubjects endpoint
-    try {
-      final res = await _post(_subjectsUrl, {
-        'class_id': '$classId',
-        'type': type,
-      });
-      _dbg('getsubjects status=${res.statusCode} body=${res.body}');
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final map = _decode(res);
-        final list = map['data'] is List ? map['data'] as List<dynamic> : const [];
-        return list
-            .map((e) => NotesSubject.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-    } catch (e) {
-      _dbg('getsubjects error: $e');
-    }
-
-    return [];
-  }
+  }) =>
+      _typedWithFallback(
+        type: type,
+        typed: () => _fetchList(_subjectsUrl,
+            {'class_id': '$classId', 'type': type}, NotesSubject.fromJson),
+        master: () => _fetchList(
+            ApiConfig.fullLeadGetSubjectsUrl,
+            {'board_id': '$boardId', 'class_id': '$classId'},
+            NotesSubject.fromJson),
+      );
 
   Future<List<NotesChapter>> fetchChapters({
     required int subjectId,
     int? boardId,
     int? classId,
     String type = 'Note',
-  }) async {
-    _dbg('POST $_chaptersUrl body={subject_id:$subjectId,type:$type}');
-    final body = <String, String>{
-      'subject_id': '$subjectId',
-      'type': type,
-      if (boardId != null) 'board_id': '$boardId',
-      if (classId != null) 'class_id': '$classId',
-    };
-    final res = await _post(_chaptersUrl, body);
-    _dbg('chapters status=${res.statusCode} body=${res.body}');
-    if (res.statusCode >= 200 && res.statusCode < 300) {
-      final map = _decode(res);
-      final list = map['data'] is List ? map['data'] as List<dynamic> : const [];
-      return list
-          .map((e) => NotesChapter.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-    return [];
-  }
+  }) =>
+      _fetchList(
+        _chaptersUrl,
+        {
+          'subject_id': '$subjectId',
+          'type': type,
+          if (boardId != null) 'board_id': '$boardId',
+          if (classId != null) 'class_id': '$classId',
+        },
+        NotesChapter.fromJson,
+      );
 
   Future<ChapterDetails> fetchChapterDetails(
       {required int chapterId, String type = 'Note'}) async {
@@ -200,11 +170,11 @@ class NotesService {
 
   // Build full image URL safely
   static String buildImageUrl(String path) {
-    if (BASE_URL.isEmpty || path.isEmpty) return '';
+    if (baseUrl.isEmpty || path.isEmpty) return '';
     final fullPath = 'public/admin/uploads/chapter_details/$path';
-    final uri = Uri.parse(BASE_URL.endsWith('/')
-        ? BASE_URL + Uri.encodeComponent(fullPath)
-        : '$BASE_URL/${Uri.encodeComponent(fullPath)}');
+    final uri = Uri.parse(baseUrl.endsWith('/')
+        ? baseUrl + Uri.encodeComponent(fullPath)
+        : '$baseUrl/${Uri.encodeComponent(fullPath)}');
     return uri.toString();
   }
 }

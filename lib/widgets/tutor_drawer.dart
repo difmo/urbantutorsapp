@@ -39,22 +39,9 @@ class _StudentDrawerState extends State<Tutordrawer> {
     }
   }
 
-  String _capFirst(String s) {
-    final t = s.trim();
-    if (t.isEmpty) return '';
-    return t[0].toUpperCase() + t.substring(1);
-  }
-
   void handleTap(String label, {VoidCallback? onTap}) {
     Navigator.pop(context); // close drawer first
     onTap?.call();
-  }
-
-  String _firstName(String? name) {
-    final n = (name ?? '').trim();
-    if (n.isEmpty) return 'Tutor';
-    final parts = n.split(RegExp(r'\s+'));
-    return parts.first;
   }
 
   Widget _drawerItem(
@@ -89,7 +76,7 @@ class _StudentDrawerState extends State<Tutordrawer> {
   void _shareApp() {
     const playStoreLink =
         'https://play.google.com/store/apps/details?id=pro.urbantutors.app&pcampaignid=web_share';
-    Share.share('Check out Urban Tutors App: $playStoreLink');
+    SharePlus.instance.share(ShareParams(text: 'Check out Urban Tutors App: $playStoreLink'));
   }
 
   // Helpers
@@ -131,7 +118,6 @@ class _StudentDrawerState extends State<Tutordrawer> {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = AppColors.primaryColor;
 
     return Drawer(
       backgroundColor: Colors.white,
@@ -197,12 +183,9 @@ class _StudentDrawerState extends State<Tutordrawer> {
                 final name = (cached != null && !isGeneric(cached))
                     ? cached
                     : (!isGeneric(serverName) ? serverName : 'User');
-                final mobile = _str(p?.mobile, fallback: '');
-                final course = _str(p?.teacherName, fallback: '');
                 final profileImage = p?.profilePicture;
                 final profileId =
                     _str(p?.profileId, fallback: ''); // if present in model
-                final displayName = _firstName(name);
 
                 return Container(
                   padding:

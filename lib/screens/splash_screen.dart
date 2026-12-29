@@ -52,7 +52,7 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _initStudentProfile() async {
     await _profileUpdateController.fetchProfileForStudent();
     final status =
-        _profileUpdateController.studentprofileData.value?.profile_status;
+        _profileUpdateController.studentprofileData.value?.profileStatus;
     if (status != null) {
       await StorageService.saveIsProfileStatus(status);
     }
@@ -100,6 +100,7 @@ class _SplashScreenState extends State<SplashScreen>
       if (!mounted) return;
 
       final currentToken = await StorageService.getToken();
+      if (!mounted) return;
       final Widget dashboard = (currentToken != null &&
               currentToken.trim().isNotEmpty &&
               roleId != null)

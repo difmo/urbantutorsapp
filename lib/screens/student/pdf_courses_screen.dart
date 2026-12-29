@@ -10,7 +10,7 @@ import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/models/pay_course_models.dart';
 import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/widgets/StudentDrawer.dart';
+import 'package:urbantutorsapp/widgets/student_drawer.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -25,10 +25,7 @@ class _PDFCoursesScreenState extends State<PDFCoursesScreen> {
   final PayCourseController _payCourseController =
       Get.find<PayCourseController>();
 
-  static const blue = Color(0xFF4A90E2);
-
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final int _currentIndex = 0;
 
   late final CoinsController _c;
   late final ProfileUpdateController _p; // ⬅️ NEW
@@ -36,9 +33,9 @@ class _PDFCoursesScreenState extends State<PDFCoursesScreen> {
   @override
   void initState() {
     super.initState();
-    print("Loaded courses:");
+    debugPrint("Loaded courses:");
     for (var course in _payCourseController.courses) {
-      print(course.toJson());
+      debugPrint('${course.toJson()}');
     }
 
     // Register controllers synchronously (no updates yet)
@@ -92,13 +89,6 @@ class _PDFCoursesScreenState extends State<PDFCoursesScreen> {
     final n = _resolveName(name);
     final parts = n.split(RegExp(r'\s+'));
     return parts.first;
-  }
-
-  String _greet() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good Morning';
-    if (h < 17) return 'Good Afternoon';
-    return 'Good Evening';
   }
 
   @override
@@ -459,11 +449,6 @@ class _Header extends StatelessWidget {
   final String initial;
   final String greeting;
   final String name;
-  String _capFirst(String s) {
-    final t = s.trim();
-    if (t.isEmpty) return '';
-    return t[0].toUpperCase() + t.substring(1);
-  }
 
   @override
   Widget build(BuildContext context) {

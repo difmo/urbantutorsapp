@@ -27,7 +27,7 @@ class LocationService {
     return out;
   }
 
-  /// POST with x-www-form-urlencoded: location=<query>
+  /// POST with x-www-form-urlencoded: `location=<query>`
   Future<List<String>> searchLocations(String query) async {
     final res = await _httpPost(Uri.parse(_url),
       headers: {

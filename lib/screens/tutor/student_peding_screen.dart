@@ -99,7 +99,7 @@ class _StudentPendingScreenState extends State<StudentPendingScreen>
     if (!mounted || _isChecking) return;
     try {
       await _controller.fetchProfileForStudent();
-      final status = _controller.studentprofileData.value?.profile_status;
+      final status = _controller.studentprofileData.value?.profileStatus;
       if (status != null && status != 1) {
         await _handleStatusRouting(status);
       }
@@ -111,7 +111,7 @@ class _StudentPendingScreenState extends State<StudentPendingScreen>
     setState(() => _isChecking = true);
     try {
       await _controller.fetchProfileForStudent();
-      final status = _controller.studentprofileData.value?.profile_status;
+      final status = _controller.studentprofileData.value?.profileStatus;
       if (status != null && status != 1) {
         await _handleStatusRouting(status);
       } else {

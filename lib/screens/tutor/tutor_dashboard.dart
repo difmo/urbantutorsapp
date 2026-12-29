@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/controllers/tutor_leads_controller.dart';
-import 'package:urbantutorsapp/models/tutor_lead.dart';
 import 'package:urbantutorsapp/models/profile_modals/tutor_response_modal.dart';
 
-import 'package:urbantutorsapp/screens/splash_screen.dart';
-import 'package:urbantutorsapp/screens/tutor/DashboardHomeTab.dart';
+import 'package:urbantutorsapp/screens/tutor/dashboard_home_tab.dart';
 import 'package:urbantutorsapp/screens/tutor/notes_tutor.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_chat_screen.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
@@ -20,8 +17,8 @@ import 'package:urbantutorsapp/screens/tutor/tutor_support_screen.dart';
 
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
-import 'package:urbantutorsapp/widgets/CustomTeacherNavBar.dart';
-import 'package:urbantutorsapp/widgets/TutorDrawer.dart';
+import 'package:urbantutorsapp/widgets/custom_teacher_nav_bar.dart';
+import 'package:urbantutorsapp/widgets/tutor_drawer.dart';
 
 class TutorDashboard extends StatefulWidget {
   const TutorDashboard({super.key});
@@ -32,8 +29,6 @@ class TutorDashboard extends StatefulWidget {
 
 class _TutorDashboardState extends State<TutorDashboard> {
   // Controllers
-  final TutorLeadsController _leads = Get.put(TutorLeadsController());
-
   late final CoinsController _coins;
   late final ProfileUpdateController _p;
   String _storedUserName = '';
@@ -52,6 +47,8 @@ class _TutorDashboardState extends State<TutorDashboard> {
   @override
   void initState() {
     super.initState();
+
+    Get.put(TutorLeadsController());
 
     _loadUserName();
 
@@ -130,52 +127,6 @@ class _TutorDashboardState extends State<TutorDashboard> {
     if (h < 12) return 'Good Morning';
     if (h < 17) return 'Good Afternoon';
     return 'Good Evening';
-  }
-
-  Future<void> _handleMenuTap(String label) async {
-    Navigator.of(context).pop();
-    if (label == 'Logout') {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
-      await StorageService.clear();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Logged out successfully')),
-      );
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const SplashScreen()),
-        (_) => false,
-      );
-    } else {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Navigating to $label')),
-      );
-    }
-  }
-
-  bool _isGrabbed(TutorLead e) =>
-      _leads.grabbedLeads.any((g) => g.grabLeadId == e.id);
-
-  Future<void> _grabThisLead(TutorLead e) async {
-    final msg = await _leads.grabLead(e.id.toString());
-    if (!mounted) return;
-    if (msg != null) {
-      Get.snackbar(
-        'Success',
-        msg,
-        snackPosition: SnackPosition.BOTTOM,
-        duration: const Duration(seconds: 2),
-      );
-    } else if (_leads.error.isNotEmpty) {
-      Get.snackbar(
-        'Error',
-        _leads.error.value,
-        snackPosition: SnackPosition.BOTTOM,
-        duration: const Duration(seconds: 2),
-      );
-    }
   }
 
   @override

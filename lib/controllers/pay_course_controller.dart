@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -123,7 +124,7 @@ class PayCourseController extends GetxController {
     } catch (e, st) {
       // last-resort fallback
       final msg = e.toString();
-      print('buy() unknown error: $e\n$st');
+      debugPrint('buy() unknown error: $e\n$st');
       Get.snackbar('Error', msg, snackPosition: SnackPosition.BOTTOM);
       return PurchaseResult(false, msg);
     } finally {

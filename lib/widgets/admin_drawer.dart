@@ -88,49 +88,13 @@ class _StudentDrawerState extends State<Admindrawer> {
   void _shareApp() {
     const playStoreLink =
         'https://play.google.com/store/apps/details?id=pro.urbantutors.app&pcampaignid=web_share';
-    Share.share('Check out Urban Tutors App: $playStoreLink');
-  }
-
-  void _showDeleteDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete Account'),
-        content: const Text('Are you sure you want to delete your account?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.primaryColor,
-            ),
-            child: const Text('CANCEL'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // TODO: call delete endpoint if you have it
-            },
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.primaryColor,
-            ),
-            child: const Text('CONFIRM'),
-          ),
-        ],
-      ),
-    );
+    SharePlus.instance.share(ShareParams(text: 'Check out Urban Tutors App: $playStoreLink'));
   }
 
   // Helpers
   String _str(dynamic v, {String fallback = ''}) {
     final s = (v?.toString() ?? '').trim();
     return s.isEmpty ? fallback : s;
-  }
-
-  String _initialFrom(String? name) {
-    final s = (name ?? '').trim();
-    if (s.isEmpty) return 'U';
-    // simple & safe for Latin; adjust if you need complex scripts
-    return s[0].toUpperCase();
   }
 
   Future<void> _openTerms() async {
@@ -159,7 +123,6 @@ class _StudentDrawerState extends State<Admindrawer> {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = AppColors.primaryColor;
     return Drawer(
       backgroundColor: Colors.white,
       child: SafeArea(

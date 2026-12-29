@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import 'package:urbantutorsapp/models/notes_models.dart.dart';
+import 'package:urbantutorsapp/models/notes_models.dart';
 import 'package:urbantutorsapp/services/notes_service.dart';
 
 class NotesController extends GetxController {

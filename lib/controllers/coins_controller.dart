@@ -32,8 +32,6 @@ class CoinsController extends GetxController {
   // Razorpay
   Razorpay? _razorpay;
 
-  // ⚠️ Use only KEY_ID in the app (test)
-  static const String _rzpKeyId = 'rzp_test_G8C4fq7TzDzwgm';
   @override
   void onInit() {
     super.onInit();
@@ -67,12 +65,11 @@ class CoinsController extends GetxController {
     final token = await StorageService.getToken();
     final userId = await StorageService.getUserId();
     if (token == null || userId == null) {
-      _toast(context, 'Please login');
+      if (context.mounted) _toast(context, 'Please login');
       return;
     }
 
-    final coinsId =
-        (pack.id is int) ? pack.id : int.tryParse('${pack.id}') ?? 0;
+    final coinsId = pack.id;
 
     // Amount in paise
     final amountPaise = (pack.total * 100).round();
@@ -114,14 +111,16 @@ class CoinsController extends GetxController {
         } catch (e) {
           debugPrint('Payment verification error: $e');
         }
-        _toast(
-          context,
-          ok
-              ? 'Payment successful. Coins added to your wallet.'
-              : 'Payment received but could not be verified yet. '
-                  'If coins are not credited soon, contact support with '
-                  'payment ID ${r.paymentId ?? ''}.',
-        );
+        if (context.mounted) {
+          _toast(
+            context,
+            ok
+                ? 'Payment successful. Coins added to your wallet.'
+                : 'Payment received but could not be verified yet. '
+                    'If coins are not credited soon, contact support with '
+                    'payment ID ${r.paymentId ?? ''}.',
+          );
+        }
         await refreshAll(); // reload packs + wallet + txns
       });
 
@@ -150,7 +149,7 @@ class CoinsController extends GetxController {
       };
       _razorpay!.open(options);
     } catch (e) {
-      _toast(context, e.toString());
+      if (context.mounted) _toast(context, e.toString());
     } finally {
       isCreatingOrder.value = false;
     }
@@ -174,25 +173,25 @@ class CoinsController extends GetxController {
       debugPrint('Payment verification error: $e');
     }
     if (ok) {
-      print("Payment successful and verified $ok");
+      debugPrint("Payment successful and verified $ok");
       Get.snackbar('Payment', 'Payment successful 🎉');
       // Refresh wallet/txns if you expose these:
       await refreshAll(); // make sure this only updates Rx after first frame
     } else {
-      print("Payment successful and verifiedd $ok");
+      debugPrint("Payment successful and verifiedd $ok");
       Get.snackbar('Payment', 'Verification failed',
           backgroundColor: Colors.red.shade100);
     }
   }
 
   void _onPaymentError(PaymentFailureResponse r) {
-    print("Payment failed: ${r.code}: ${r.message ?? ''}");
+    debugPrint("Payment failed: ${r.code}: ${r.message ?? ''}");
     Get.snackbar('Payment failed', '${r.code}: ${r.message ?? ''}',
         backgroundColor: Colors.red.shade100);
   }
 
   void _onExternalWallet(ExternalWalletResponse r) {
-    print("External wallet: ${r.walletName ?? ''}");
+    debugPrint("External wallet: ${r.walletName ?? ''}");
     Get.snackbar('External wallet', r.walletName ?? '');
   }
 
@@ -245,7 +244,7 @@ class CoinsController extends GetxController {
     final token = await StorageService.getToken();
     final userId = await StorageService.getUserId();
     if (token == null || userId == null) {
-      _toast(context, 'Please login');
+      if (context.mounted) _toast(context, 'Please login');
       return;
     }
     try {
@@ -257,7 +256,7 @@ class CoinsController extends GetxController {
       );
       // TODO: open URL if your API returns one
     } catch (e) {
-      _toast(context, e.toString());
+      if (context.mounted) _toast(context, e.toString());
     } finally {
       isCreatingOrder.value = false;
     }
@@ -305,7 +304,7 @@ class CoinsController extends GetxController {
     final token = await StorageService.getToken();
     final userId = await StorageService.getUserId();
     if (token == null || userId == null) {
-      _toast(context, 'Please login');
+      if (context.mounted) _toast(context, 'Please login');
       return false;
     }
     try {
@@ -319,7 +318,7 @@ class CoinsController extends GetxController {
       if (ok) await fetchMyCoins();
       return ok;
     } catch (e) {
-      _toast(context, e.toString());
+      if (context.mounted) _toast(context, e.toString());
       return false;
     }
   }

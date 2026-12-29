@@ -6,10 +6,10 @@ import 'package:get/get.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/controllers/notification_controller.dart';
-import 'package:urbantutorsapp/models/notification/AppNotification.dart';
+import 'package:urbantutorsapp/models/notification/app_notification.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/widgets/TutorDrawer.dart';
+import 'package:urbantutorsapp/widgets/tutor_drawer.dart';
 
 class NotificationTutor extends StatefulWidget {
   const NotificationTutor({super.key});
@@ -387,13 +387,13 @@ class _NotificationTutorState extends State<NotificationTutor> {
       if (h < 24) return '$h hr${h > 1 ? 's' : ''} ago';
       final d = h ~/ 24;
       if (d < 7) return '$d day${d > 1 ? 's' : ''} ago';
-      return '${dt.year}-${_2(dt.month)}-${_2(dt.day)}';
+      return '${dt.year}-${_twoDigits(dt.month)}-${_twoDigits(dt.day)}';
     } catch (_) {
       return raw;
     }
   }
 
-  String _2(int n) => n < 10 ? '0$n' : '$n';
+  String _twoDigits(int n) => n < 10 ? '0$n' : '$n';
 
   num _toNum(dynamic v) {
     if (v == null) return 0;

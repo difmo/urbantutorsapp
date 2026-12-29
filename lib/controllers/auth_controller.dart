@@ -1,8 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/models/user_new_modal.dart';
-import 'package:urbantutorsapp/services/api_exception.dart';
 import 'package:urbantutorsapp/services/auth_service.dart';
 import 'package:urbantutorsapp/utils/session.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
@@ -52,11 +52,11 @@ class AuthController extends GetxController {
   void printJson(dynamic data) {
     const JsonEncoder encoder = JsonEncoder.withIndent('  ');
     final prettyJson = encoder.convert(data);
-    print(prettyJson);
+    debugPrint(prettyJson);
   }
 
   Future<LoginResponse> verifyOtp(String mobile, String otp, String name,
-      String roleId, String fbToken) async {
+      String roleId, String? fbToken) async {
     isLoading.value = true;
     try {
       final otpToSend = otp.trim();
@@ -71,7 +71,7 @@ class AuthController extends GetxController {
           firebaseToken: fbToken,
         );
       } catch (e) {
-        print("verifyOtp backend error: $e");
+        debugPrint("verifyOtp backend error: $e");
       }
 
       if (res != null &&

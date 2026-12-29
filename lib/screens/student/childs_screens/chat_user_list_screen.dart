@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
-import 'package:urbantutorsapp/screens/student/childs_screens/ChatScreen.dart';
+import 'package:urbantutorsapp/screens/student/childs_screens/chat_screen.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 
 class ChatUserListScreen extends StatefulWidget {
@@ -55,10 +55,9 @@ class _ChatUserListScreenState extends State<ChatUserListScreen> {
             separatorBuilder: (_, __) => const Divider(indent: 72, height: 1),
             itemBuilder: (context, index) {
               final teacher = teachers[index];
-              final name = teacher.name ?? 'Unknown';
-              final email = teacher.mobile ?? '';
+              final name = teacher.name;
+              final email = teacher.mobile;
               final profileChar = name.isNotEmpty ? name[0].toUpperCase() : '?';
-              final lastMessage = teacher.teacherId == 1 ?? 'Tap to chat';
 
               return ListTile(
                 onTap: () {

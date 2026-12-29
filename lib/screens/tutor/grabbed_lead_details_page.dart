@@ -35,7 +35,7 @@ Coins needed: ${_nz(enquiry.coins)}
 Apply on the Urban Tutors app:
 https://play.google.com/store/apps/details?id=pro.urbantutors.app
 ''';
-    Share.share(text, subject: 'Tuition Lead #${enquiry.leadId}');
+    SharePlus.instance.share(ShareParams(text: text, subject: 'Tuition Lead #${enquiry.leadId}'));
   }
 
   @override

@@ -209,10 +209,10 @@ class _TutorCoinsScreenState extends State<TutorCoinsScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) {
         final mq = MediaQuery.of(context);
-        final base = p.baseAmount ?? p.effectiveAmount;
+        final base = p.baseAmount;
         final discount = p.hasPercentOffer
             ? base * (p.discountPercentage ?? 0) / 100
-            : (p.flatOff ?? 0);
+            : p.flatOff;
         final effective = (base - discount).clamp(0, double.infinity);
         final gst = effective * 0.12;
         final total = effective + gst;
@@ -304,7 +304,7 @@ class _PackTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasOffer =
-        pack.hasPercentOffer || pack.flatOff > 0 || (pack.offers ?? 0) == 1;
+        pack.hasPercentOffer || pack.flatOff > 0 || pack.offers == 1;
 
     return InkWell(
       onTap: onTap,
@@ -359,10 +359,10 @@ class _PackTile extends StatelessWidget {
                   color: accent,
                 ),
               ),
-              if ((pack.description ?? '').isNotEmpty) ...[
+              if (pack.description.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
-                  pack.description ?? '',
+                  pack.description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, color: Colors.black54),

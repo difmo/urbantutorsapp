@@ -10,12 +10,10 @@ import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/lead_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/models/lead__model.dart';
-import 'package:urbantutorsapp/screens/controllers/lead_meta_controller.dart';
-import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
 import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/widgets/AdminDrawer.dart';
+import 'package:urbantutorsapp/widgets/admin_drawer.dart';
 
 class PromotAdmin extends StatefulWidget {
   const PromotAdmin({super.key});
@@ -35,14 +33,14 @@ class _PromotAdminState extends State<PromotAdmin> {
     // The app has no public lead pages, so share the Play Store listing.
     final url =
         "https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent(_playStoreUrl)}";
-    Share.share(url, subject: "Check this Lead on Facebook!");
+    SharePlus.instance.share(ShareParams(text: url, subject: "Check this Lead on Facebook!"));
   }
 
   /// 🔹 Instagram Share
   void _shareToInstagram(StudentLead lead) {
     final text = "📢 New Lead Available!\n\nLead No: ${lead.id}\n\n"
         "👉 Download the app: https://play.google.com/store/apps/details?id=pro.urbantutors.app";
-    Share.share(text, subject: "Check this Lead on Instagram!");
+    SharePlus.instance.share(ShareParams(text: text, subject: "Check this Lead on Instagram!"));
   }
 
   /// 🔹 WhatsApp Share
@@ -52,9 +50,9 @@ class _PromotAdminState extends State<PromotAdmin> {
     // Open WhatsApp with the message ready; fall back to the share sheet.
     final uri = Uri.parse("https://wa.me/?text=${Uri.encodeComponent(text)}");
     launchUrl(uri, mode: LaunchMode.externalApplication).then((opened) {
-      if (!opened) Share.share(text, subject: "Share Lead on WhatsApp");
+      if (!opened) SharePlus.instance.share(ShareParams(text: text, subject: "Share Lead on WhatsApp"));
     }).catchError((_) {
-      Share.share(text, subject: "Share Lead on WhatsApp");
+      SharePlus.instance.share(ShareParams(text: text, subject: "Share Lead on WhatsApp"));
     });
   }
 
@@ -77,7 +75,6 @@ class _PromotAdminState extends State<PromotAdmin> {
     });
   }
 
-  final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
 
@@ -86,15 +83,6 @@ class _PromotAdminState extends State<PromotAdmin> {
     _titleCtrl.dispose();
     _descCtrl.dispose();
     super.dispose();
-  }
-
-  void _submitFeedback() {
-    if (!_formKey.currentState!.validate()) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Feedback submitted")),
-    );
-    _titleCtrl.clear();
-    _descCtrl.clear();
   }
 
   // Controllers
@@ -106,43 +94,7 @@ class _PromotAdminState extends State<PromotAdmin> {
       ? Get.find<MasterDataController>()
       : Get.put(MasterDataController());
 
-  final LeadMetaController _leadMeta = Get.isRegistered<LeadMetaController>()
-      ? Get.find<LeadMetaController>()
-      : Get.put(LeadMetaController());
-
-  final LocationController _loc = Get.isRegistered<LocationController>()
-      ? Get.find<LocationController>()
-      : Get.put(LocationController());
-
   late final CoinsController _c;
-
-  InputDecoration _dec({
-    required String label,
-    String? hint,
-  }) {
-    return InputDecoration(
-      counterText: '',
-      labelText: label,
-      labelStyle: const TextStyle(fontSize: 14, color: Colors.black),
-      hintText: hint,
-      hintStyle: TextStyle(color: Colors.grey.shade500),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppColors.primaryColor, width: 1.5),
-      ),
-    );
-  }
 
   // Misc
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -269,7 +221,7 @@ class _PromotAdminState extends State<PromotAdmin> {
                             height: 20,
                             width: 20,
                             decoration: BoxDecoration(
-                                color: lead.share_status == 0
+                                color: lead.shareStatus == 0
                                     ? Colors.red
                                     : Colors.green,
                                 borderRadius:

@@ -24,7 +24,7 @@ class LeadCreateController extends GetxController {
         leadId: request.leadId,
         subjectId: request.subjectId,
         userId: request.userId,
-        place_id: request.place_id,
+        placeId: request.placeId,
         pincode: request.pincode,
         latitude: request.latitude,
         longitude: request.longitude,

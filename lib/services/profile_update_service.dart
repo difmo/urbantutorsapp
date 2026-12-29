@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:urbantutorsapp/models/profile_modals/admin_profile_response_modal.dart';
 import 'package:urbantutorsapp/models/profile_modals/student_profile_request_modal.dart';
 import 'package:urbantutorsapp/models/profile_modals/student_profile_response_modal.dart';
@@ -5,8 +6,7 @@ import 'package:urbantutorsapp/models/profile_modals/student_update_response.dar
 import 'package:urbantutorsapp/models/profile_modals/tutor_profile_request_modal.dart';
 import 'package:urbantutorsapp/models/profile_modals/tutor_response_modal.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_modal.dart';
-import 'package:urbantutorsapp/services/ApiService.dart';
-import 'package:urbantutorsapp/utils/api_config.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
 import 'package:urbantutorsapp/utils/api_constants.dart';
 import 'package:urbantutorsapp/utils/app_log.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
@@ -15,7 +15,7 @@ class ProfileUpdateService {
   Future<MasterData> getMaterData() async {
     try {
       final response = await ApiService.get(
-        ApiConstants.MASTERDATE,
+        ApiConstants.masterData,
       );
       AppLog.s('Master data fetched', name: 'PROFILE');
       return MasterData.fromJson(response.data);
@@ -32,7 +32,7 @@ class ProfileUpdateService {
         throw const ApiException('Auth token missing. Please log in.');
       }
       final response = await ApiService.post(
-        ApiConstants.USER_PROFIEL_FETCH,
+        ApiConstants.userProfileFetch,
         null,
         token: authToken.trim(),
       );
@@ -51,7 +51,7 @@ class ProfileUpdateService {
         throw const ApiException('Auth token missing. Please log in.');
       }
       final response = await ApiService.post(
-        ApiConstants.USER_PROFIEL_FETCH,
+        ApiConstants.userProfileFetch,
         null,
         token: authToken.trim(),
       );
@@ -70,7 +70,7 @@ class ProfileUpdateService {
         throw const ApiException('Auth token missing. Please log in.');
       }
       final response = await ApiService.post(
-        ApiConstants.USER_PROFIEL_FETCH,
+        ApiConstants.userProfileFetch,
         null,
         token: authToken.trim(),
       );
@@ -98,7 +98,7 @@ class ProfileUpdateService {
     }
   }
 
-  Future<StudentUpdateResponse> updateStudentProfile(updateData) async {
+  Future<StudentUpdateResponse> updateStudentProfile(dynamic updateData) async {
     try {
       final response = await ApiService.post(
         ApiConfig.studentProfileUpdate,
@@ -127,7 +127,7 @@ class ProfileUpdateService {
     }
   }
 
-  Future<TutorProfileResponse> updateTutorProfile(updateData) async {
+  Future<TutorProfileResponse> updateTutorProfile(dynamic updateData) async {
     try {
       final response = await ApiService.postt(
           ApiConfig.teacherProfileUpdate, updateData,
@@ -144,7 +144,7 @@ class ProfileUpdateService {
 // in ProfileUpdateService (or whatever service class you use)
 // ProfileUpdateService (or wherever you call ApiService.post)
   Future<String?> updateAdminProfile(Map<String, dynamic> updateData) async {
-    print("update profile called for tutor");
+    debugPrint("update profile called for tutor");
     try {
       final response =
           await ApiService.post(ApiConfig.tutorburoProfileUpdate, updateData);
@@ -154,7 +154,7 @@ class ProfileUpdateService {
       // - If it returns a Response-like object (e.g., Dio), try .data
       dynamic raw = response;
       if (raw == null) {
-        print("⚠️ updateAdminProfile: empty response");
+        debugPrint("⚠️ updateAdminProfile: empty response");
         return null;
       }
       if (raw is! Map<String, dynamic>) {
@@ -167,7 +167,7 @@ class ProfileUpdateService {
       }
 
       if (raw is! Map<String, dynamic>) {
-        print(
+        debugPrint(
             "updateAdminProfile: unexpected response type: ${raw.runtimeType}");
         return null;
       }
@@ -178,18 +178,18 @@ class ProfileUpdateService {
           raw['success'] == 'true';
       final String? message = raw['message']?.toString();
 
-      print("updateAdminProfile: success=$success message=$message");
+      debugPrint("updateAdminProfile: success=$success message=$message");
 
       if (!success) throw ApiException(message ?? 'Update failed');
       return message ?? 'Updated successfully';
     } catch (e, st) {
-      print(
+      debugPrint(
           "❌ Error in updateAdminProfile (from ProfileUpdateService): $e\n$st");
       rethrow;
     }
   }
 
-  Future<TutorProfileResponse> updateAdminProfileVerifiy(updateData) async {
+  Future<TutorProfileResponse> updateAdminProfileVerifiy(dynamic updateData) async {
     try {
       final response = await ApiService.post(
         ApiConfig.tutorburoProfileVerify,

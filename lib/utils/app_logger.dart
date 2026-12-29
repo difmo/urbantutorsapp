@@ -24,11 +24,11 @@ class AppLogger {
     final lines = message.split('\n');
     for (final line in lines) {
       if (line.length <= chunkSize) {
-        print('$_ansiBoldRed$line$_ansiReset');
+        debugPrint('$_ansiBoldRed$line$_ansiReset');
       } else {
         for (int i = 0; i < line.length; i += chunkSize) {
           final end = (i + chunkSize < line.length) ? i + chunkSize : line.length;
-          print('$_ansiBoldRed${line.substring(i, end)}$_ansiReset');
+          debugPrint('$_ansiBoldRed${line.substring(i, end)}$_ansiReset');
         }
       }
     }

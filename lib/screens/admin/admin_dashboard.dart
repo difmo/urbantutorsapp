@@ -11,14 +11,14 @@ import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 
 import 'package:urbantutorsapp/models/lead__model.dart';
 
-import 'package:urbantutorsapp/screens/admin/CreateLeadScreen.dart' as create;
-import 'package:urbantutorsapp/screens/admin/LeadDetailsScreen.dart' as details;
+import 'package:urbantutorsapp/screens/admin/create_lead_screen.dart' as create;
+import 'package:urbantutorsapp/screens/admin/lead_details_screen.dart' as details;
 import 'package:urbantutorsapp/screens/admin/add_tutor_admin.dart';
 import 'package:urbantutorsapp/screens/admin/history_admin.dart';
 import 'package:urbantutorsapp/screens/admin/promot_admin.dart';
 
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
-import 'package:urbantutorsapp/widgets/AdminDrawer.dart';
+import 'package:urbantutorsapp/widgets/admin_drawer.dart';
 import '../../theme/theme_constants.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -436,7 +436,7 @@ class _AdminDashboardState extends State<AdminDashboard>
                 ),
                 Expanded(
                   child: _NavItem(
-                    icon: FontAwesomeIcons.add.data,
+                    icon: FontAwesomeIcons.plus.data,
                     label: 'Add Lead',
                     selected: _selectedIndex == 2,
                     onTap: () {

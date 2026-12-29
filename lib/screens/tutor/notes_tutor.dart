@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/controllers/notes_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
-import 'package:urbantutorsapp/screens/student/ChapterDetailsScreen.dart';
+import 'package:urbantutorsapp/screens/student/chapter_details_screen.dart';
 import 'package:urbantutorsapp/utils/app_log.dart';
 
 class NotesTutor extends StatefulWidget {
@@ -28,8 +28,6 @@ class _NotesTutorState extends State<NotesTutor> {
   int? chapterId;
   String? stateVal;
   String? modeVal;
-
-  final double _fee = 700;
 
   // GetX controllers
   final MasterDataController _md = Get.find<MasterDataController>();
@@ -77,7 +75,6 @@ class _NotesTutorState extends State<NotesTutor> {
 
   @override
   Widget build(BuildContext context) {
-    const blue = Color(0xFF4A90E2);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -102,7 +99,7 @@ class _NotesTutorState extends State<NotesTutor> {
                     return _dropdownDec(
                       DropdownButtonFormField<int>(
                         isExpanded: true,
-                        value: selVal,
+                        initialValue: selVal,
                         decoration: _fieldDec('Select Board'),
                         items: boards
                             .map((b) => DropdownMenuItem<int>(
@@ -136,13 +133,13 @@ class _NotesTutorState extends State<NotesTutor> {
                     final classes = _notesController.classes;
                     final fetching = _notesController.loadingClasses.value;
                     final selVal = (classId != null &&
-                            classes.any((c) => c.class_id == classId))
+                            classes.any((c) => c.classId == classId))
                         ? classId
                         : null;
                     return _dropdownDec(
                       DropdownButtonFormField<int>(
                         isExpanded: true,
-                        value: selVal,
+                        initialValue: selVal,
                         decoration: _fieldDec(boardId == null
                                 ? 'Select Class'
                                 : (fetching ? 'Loading Classes...' : 'Select Class'))
@@ -161,8 +158,8 @@ class _NotesTutorState extends State<NotesTutor> {
                         ),
                         items: classes
                             .map((c) => DropdownMenuItem<int>(
-                                  value: c.class_id,
-                                  child: Text(c.ClassName,
+                                  value: c.classId,
+                                  child: Text(c.className,
                                       overflow: TextOverflow.ellipsis),
                                 ))
                             .toList(),
@@ -200,7 +197,7 @@ class _NotesTutorState extends State<NotesTutor> {
                     return _dropdownDec(
                       DropdownButtonFormField<int>(
                         isExpanded: true,
-                        value: selVal,
+                        initialValue: selVal,
                         decoration: _fieldDec(classId == null
                                 ? 'Select Subject'
                                 : (fetching ? 'Loading Subjects...' : 'Select Subject'))
@@ -268,7 +265,7 @@ class _NotesTutorState extends State<NotesTutor> {
                         _dropdownDec(
                           DropdownButtonFormField<int>(
                             isExpanded: true,
-                            value: selVal,
+                            initialValue: selVal,
                             decoration: _fieldDec(hint).copyWith(
                               suffixIcon: fetching
                                   ? const Padding(

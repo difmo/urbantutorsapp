@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,6 +9,7 @@ import 'package:urbantutorsapp/models/user_new_modal.dart';
 
 import 'package:urbantutorsapp/utils/home_router.dart';
 import 'package:urbantutorsapp/utils/session.dart';
+import 'package:urbantutorsapp/services/push_token_service.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 import '../../theme/theme_constants.dart';
 
@@ -64,7 +66,7 @@ class _OTPScreenState extends State<OTPScreen> {
       final name = widget.name.trim().isNotEmpty
           ? widget.name.trim()
           : (hasStored ? storedName.trim() : '');
-      const firebaseToken = 'dummy_token';
+      final firebaseToken = await PushTokenService.getToken();
 
       // Send the OTP entered manually by the user
       final otpToSend = otp.trim();
@@ -75,6 +77,7 @@ class _OTPScreenState extends State<OTPScreen> {
 
       // Check if the response is successful and data is not null
       if (loginResponse.success && loginResponse.data != null) {
+        unawaited(PushTokenService.requestPermission());
         final userData = loginResponse.data!.userData;
         final roleId = (userData?.roles.isNotEmpty == true)
             ? userData!.roles[0].roleId

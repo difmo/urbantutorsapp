@@ -1,18 +1,18 @@
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:urbantutorsapp/utils/support_contact.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide MultipartFile;
-import 'package:image_picker/image_picker.dart';
 
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
-import 'package:urbantutorsapp/widgets/TutorDrawer.dart';
+import 'package:urbantutorsapp/widgets/tutor_drawer.dart';
 
 class ReviewTutor extends StatefulWidget {
   const ReviewTutor({super.key});
@@ -34,12 +34,10 @@ class _FeedbackStudentState extends State<ReviewTutor> {
   String? leadStatus; // "1" => active
   String? userName;
   String? userPhone;
-  bool _loadingUserMeta = true;
 
   // Rating / Media
   int _rating = 0;
   bool _posting = false;
-  final ImagePicker _picker = ImagePicker();
   final List<XFile> _images = []; // max 6
   XFile? _video; // optional single short video
 
@@ -79,7 +77,6 @@ class _FeedbackStudentState extends State<ReviewTutor> {
         leadStatus = s ?? "0";
         userName = n ?? "";
         userPhone = p ?? "";
-        _loadingUserMeta = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -87,7 +84,6 @@ class _FeedbackStudentState extends State<ReviewTutor> {
         leadStatus = "0";
         userName = "";
         userPhone = "";
-        _loadingUserMeta = false;
       });
     }
   }
@@ -107,61 +103,6 @@ class _FeedbackStudentState extends State<ReviewTutor> {
           size: 38,
         ),
       );
-
-  void _showPickMediaSheet() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose photos'),
-              onTap: () async {
-                Navigator.pop(context);
-                final picked = await _picker.pickMultiImage(imageQuality: 85);
-                if (picked.isNotEmpty) {
-                  setState(() {
-                    final remain = 6 - _images.length;
-                    _images.addAll(picked.take(remain));
-                  });
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.video_library_outlined),
-              title: const Text('Choose a video'),
-              onTap: () async {
-                Navigator.pop(context);
-                final v = await _picker.pickVideo(
-                  source: ImageSource.gallery,
-                  maxDuration: const Duration(minutes: 2),
-                );
-                if (v != null) setState(() => _video = v);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Camera'),
-              onTap: () async {
-                Navigator.pop(context);
-                final shot = await _picker.pickImage(
-                  source: ImageSource.camera,
-                  imageQuality: 85,
-                );
-                if (shot != null && _images.length < 6) {
-                  setState(() => _images.add(shot));
-                }
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   void _removeImage(int i) => setState(() => _images.removeAt(i));
   void _removeVideo() => setState(() => _video = null);

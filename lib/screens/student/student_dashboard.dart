@@ -6,16 +6,16 @@ import 'package:get/get.dart';
 
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
-import 'package:urbantutorsapp/screens/student/childs_screens/ChatUserListScreen.dart';
-import 'package:urbantutorsapp/screens/student/childs_screens/HistoryScreen.dart';
-import 'package:urbantutorsapp/screens/student/childs_screens/HomeScreen.dart';
-import 'package:urbantutorsapp/screens/student/childs_screens/SupportScreen.dart';
-import 'package:urbantutorsapp/screens/student/childs_screens/UpgradeScreen.dart';
+import 'package:urbantutorsapp/screens/student/childs_screens/chat_user_list_screen.dart';
+import 'package:urbantutorsapp/screens/student/childs_screens/history_screen.dart';
+import 'package:urbantutorsapp/screens/student/childs_screens/home_screen.dart';
+import 'package:urbantutorsapp/screens/student/childs_screens/support_screen.dart';
+import 'package:urbantutorsapp/screens/student/childs_screens/upgrade_screen.dart';
 import 'package:urbantutorsapp/screens/student/notes_screen.dart';
 import 'package:urbantutorsapp/screens/student/pdf_courses_screen.dart';
 import 'package:urbantutorsapp/screens/student/search_tutor_screen.dart';
-import 'package:urbantutorsapp/widgets/CustomStudentNavBar.dart';
-import 'package:urbantutorsapp/widgets/StudentDrawer.dart';
+import 'package:urbantutorsapp/widgets/custom_student_nav_bar.dart';
+import 'package:urbantutorsapp/widgets/student_drawer.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../theme/theme_constants.dart';
@@ -100,13 +100,6 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
     return parts.first;
   }
 
-  String _greet() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good Morning';
-    if (h < 17) return 'Good Afternoon';
-    return 'Good Evening';
-  }
-
   @override
   Widget build(BuildContext context) {
     final primary = AppColors.primaryColor;
@@ -146,7 +139,6 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
           final prof = _p.studentprofileData.value;
           final name = prof?.studentName?.trim();
           final initial = _initial(name);
-          final greet = _greet();
           final displayName = _firstName(name);
 
           if (loadingCoins && wallet == null && prof == null) {
@@ -164,7 +156,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
             initial: initial,
             greeting: "Welcome",
             name: displayName,
-            profileImage: prof?.profile_picture,
+            profileImage: prof?.profilePicture,
             balance: balanceText,
             onCoinTap: () {
               if (_currentIndex == 2) {
@@ -311,12 +303,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                   label: 'Get Admission Assistance.',
                   subtitle:
                       'Get Support & Guidance at Each and Every Step of your Life and Career.',
-                  icon: Container(
-                    child: Image(
-                      image: AssetImage('assets/icons/logogog.jpeg'),
-                      height: 176,
-                      width: 176,
-                    ),
+                  icon: const Image(
+                    image: AssetImage('assets/icons/logogog.jpeg'),
+                    height: 176,
+                    width: 176,
                   ),
                   gradient: LinearGradient(
                     colors: [accent.withValues(alpha: .18), Colors.white],
@@ -337,12 +327,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                 _BigActionCard(
                   label: 'Chess:The Brain Booster Wager.',
                   subtitle: 'The Gymnasium of the Genius Brain.',
-                  icon: Container(
-                    child: Image(
-                      image: AssetImage('assets/icons/chess.png'),
-                      height: 176,
-                      width: 176,
-                    ),
+                  icon: const Image(
+                    image: AssetImage('assets/icons/chess.png'),
+                    height: 176,
+                    width: 176,
                   ),
                   gradient: LinearGradient(
                     colors: [accent.withValues(alpha: .18), Colors.white],

@@ -1,13 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:urbantutorsapp/models/grabbed_lead_model.dart';
 import 'package:urbantutorsapp/models/tutor_lead.dart';
-import 'package:urbantutorsapp/services/ApiService.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
 import 'package:urbantutorsapp/utils/api_constants.dart';
 
 class LeadsViewService {
   Future<List<TutorLead>> fetchLeads() async {
-    final res = await ApiService.post(ApiConstants.LEADS_VIEW_URL, FormData());
-    print("Fetching leads...${res.data}");
+    final res = await ApiService.post(ApiConstants.leadsViewUrl, FormData());
+    debugPrint("Fetching leads...${res.data}");
     final data = res.data;
     if (data is Map && data['success'] == true) {
       final List list = data['data'] ?? [];
@@ -23,10 +24,10 @@ class LeadsViewService {
     required String leadId,
   }) async {
     final res = await ApiService.post(
-      ApiConstants.GRAB_LEAD,
+      ApiConstants.grabLead,
       FormData.fromMap({'user_id': userId, 'lead_id': leadId}),
     );
-    print("Grabbing lead...${res.data}");
+    debugPrint("Grabbing lead...${res.data}");
     final data = res.data;
     if (data is Map && data['success'] == true) {
       return data;
@@ -36,7 +37,7 @@ class LeadsViewService {
 
   Future<List<GrabLead>> grabLeadList(String userId) async {
     final res = await ApiService.post(
-      ApiConstants.GRABLEAD_VIEW,
+      ApiConstants.grabLeadView,
       FormData.fromMap({'user_id': userId}),
     );
     final data = res.data;
@@ -49,7 +50,7 @@ class LeadsViewService {
 
   Future<List<TutorLead>> declinedLeadList(String userId) async {
     final res = await ApiService.post(
-      ApiConstants.GRABLEAD_DECLINE_VIEW,
+      ApiConstants.grabLeadDeclineView,
       FormData.fromMap({'user_id': userId}),
     );
     final data = res.data;
@@ -66,16 +67,16 @@ class LeadsViewService {
     required String grabLeadId,
     required String remark,
   }) async {
-    print("Declining lead...$userId, $grabLeadId, $remark");
+    debugPrint("Declining lead...$userId, $grabLeadId, $remark");
     final res = await ApiService.post(
-      ApiConstants.GRABLEAD_DECLINE,
+      ApiConstants.grabLeadDecline,
       FormData.fromMap({
         'user_id': userId,
         'grab_lead_id': grabLeadId,
         'remark': remark,
       }),
     );
-    print("Declining lead...${res.data}");
+    debugPrint("Declining lead...${res.data}");
     final data = res.data;
     if (data is Map && data['success'] == true) {
       return (data['message'] ?? 'Lead declined').toString();

@@ -49,4 +49,44 @@ void main() {
       throwsA(isA<ApiException>()),
     );
   });
+
+  test('PYQ never falls back to the unfiltered master list', () async {
+    var calls = 0;
+    final classes = await http.runWithClient(
+      () => NotesService().fetchClasses(boardId: 8, type: 'pyq'),
+      () => MockClient((req) async {
+        calls++;
+        return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+      }),
+    );
+    expect(classes, isEmpty);
+    expect(calls, 1);
+  });
+
+  test('notes fall back to the master list when none are typed', () async {
+    final classes = await http.runWithClient(
+      () => NotesService().fetchClasses(boardId: 8),
+      () => MockClient((req) async => http.Response(
+          jsonEncode({
+            'success': true,
+            'data': req.url.path.endsWith('leadclassget')
+                ? [
+                    {'class_id': 92, 'ClassName': '10th'}
+                  ]
+                : []
+          }),
+          200)),
+    );
+    expect(classes, hasLength(1));
+  });
+
+  test('a server error is not reported as an empty list', () async {
+    await expectLater(
+      http.runWithClient(
+        () => NotesService().fetchClasses(boardId: 1),
+        () => client('{}', status: 500),
+      ),
+      throwsA(isA<ApiException>()),
+    );
+  });
 }

@@ -20,20 +20,9 @@ class SupportStudent extends StatefulWidget {
 class _NotificationStudentState extends State<SupportStudent> {
   late final CoinsController _c;
 
-  // Safe number formatter
-  num _numVal(dynamic v) {
-    if (v is num) return v;
-    if (v == null) return 0;
-    return num.tryParse(v.toString()) ?? 0;
-  }
-
   final PayCourseController _payCourseController =
       Get.find<PayCourseController>();
 
-  static const blue = Color(0xFF4A90E2);
-
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final int _currentIndex = 0;
 
   late final ProfileUpdateController _p; // ⬅️ NEW
 
@@ -49,9 +38,9 @@ class _NotificationStudentState extends State<SupportStudent> {
       _c.refreshAll();
     });
 
-    print("Loaded courses:");
+    debugPrint("Loaded courses:");
     for (var course in _payCourseController.courses) {
-      print(course.toJson());
+      debugPrint('${course.toJson()}');
     }
 
     _p = Get.isRegistered<ProfileUpdateController>()
@@ -96,13 +85,6 @@ class _NotificationStudentState extends State<SupportStudent> {
     return parts.first;
   }
 
-  String _greet() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good Morning';
-    if (h < 17) return 'Good Afternoon';
-    return 'Good Evening';
-  }
-
   @override
   Widget build(BuildContext context) {
     final primary = AppColors.primaryColor;
@@ -138,7 +120,6 @@ class _NotificationStudentState extends State<SupportStudent> {
           final prof = _p.studentprofileData.value;
           final name = prof?.studentName?.trim();
           final initial = _initial(name);
-          final greet = _greet();
           final displayName = _firstName(name);
 
           if (loadingCoins && wallet == null && prof == null) {
@@ -190,11 +171,6 @@ class _Header extends StatelessWidget {
   final String initial;
   final String greeting;
   final String name;
-  String _capFirst(String s) {
-    final t = s.trim();
-    if (t.isEmpty) return '';
-    return t[0].toUpperCase() + t.substring(1);
-  }
 
   @override
   Widget build(BuildContext context) {

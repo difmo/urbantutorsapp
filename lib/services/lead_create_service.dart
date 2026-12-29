@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:urbantutorsapp/services/ApiService.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
 import 'package:urbantutorsapp/utils/api_constants.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 
@@ -15,7 +15,7 @@ class LeadCreateService {
     required String leadId,
     required String subjectId,
     required String userId,
-     required String place_id,
+     required String placeId,
       required String pincode, 
       required String latitude,
        required String longitude,
@@ -47,7 +47,7 @@ class LeadCreateService {
       },
       'subject_id': subjectId,
       'user_id': storedUserId ?? userId,
-      'place_id': place_id,
+      'place_id': placeId,
       'latitude': latitude,
       'longitude': longitude,
       'pincode': pincode,
@@ -62,7 +62,7 @@ class LeadCreateService {
       },
       if (state != null && state.isNotEmpty) 'state': state,
     });
-    return ApiService.post(ApiConstants.LEAD_CREATE_URL, formData,
+    return ApiService.post(ApiConstants.leadCreateUrl, formData,
         token: token);
   }
   

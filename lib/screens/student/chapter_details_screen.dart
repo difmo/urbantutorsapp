@@ -2,7 +2,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:urbantutorsapp/widgets/RoleDrawer.dart';
+import 'package:urbantutorsapp/widgets/role_drawer.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
@@ -26,7 +26,6 @@ class ChapterDetailsScreen extends StatefulWidget {
 
 class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
   late final NotesController _controller;
-  static const blue = Color(0xFF4A90E2);
 
   @override
   void initState() {
@@ -55,7 +54,6 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
       _controller.fetchChapterDetails(
           chapterId: widget.chapterId, type: widget.type);
 
-  final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   // Text controllers
@@ -69,7 +67,6 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
   String? leadStatus; // "1" → active/requested, anything else → no request yet
   String? userName;
   String? userPhone;
-  bool _loadingUserMeta = true;
   bool get hasActiveLead => leadStatus == "1";
 
   Future<void> _loadUserMeta() async {
@@ -82,7 +79,6 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
         leadStatus = s ?? "0";
         userName = n ?? "";
         userPhone = p ?? "";
-        _loadingUserMeta = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -90,7 +86,6 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
         leadStatus = "0";
         userName = "";
         userPhone = "";
-        _loadingUserMeta = false;
       });
     }
   }
@@ -100,19 +95,6 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
     if (v == null) return 0;
     if (v is num) return v;
     return num.tryParse(v.toString()) ?? 0;
-  }
-
-  String _initial(String? name) {
-    final n = (name ?? '').trim();
-    if (n.isEmpty) return 'S';
-    return n.characters.first.toUpperCase();
-  }
-
-  String _firstName(String? name) {
-    final n = (name ?? '').trim();
-    if (n.isEmpty) return 'Student';
-    final parts = n.split(RegExp(r'\s+'));
-    return parts.first;
   }
 
   @override
@@ -242,25 +224,25 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
                   itemBuilder: (_, i) {
                     final it = d.items![i];
                     final imgUrl = NotesService.buildImageUrl(it.image);
-                    print(imgUrl);
+                    debugPrint(imgUrl);
                     return Container(
                       padding: const EdgeInsets.all(12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if ((it.heading ?? it.heading ?? '').isNotEmpty)
-                            Text(it.heading ?? it.heading ?? '',
+                          if ((it.heading).isNotEmpty)
+                            Text(it.heading,
                                 style: const TextStyle(
                                     fontSize: 16, fontWeight: FontWeight.w700)),
-                          if ((it.heading ?? it.heading ?? '').isNotEmpty)
+                          if ((it.heading).isNotEmpty)
                             const SizedBox(height: 8),
-                          if ((imgUrl ?? '').isNotEmpty)
+                          if (imgUrl.isNotEmpty)
                             ClipRRect(
                               borderRadius: BorderRadius.circular(10),
                               child: AspectRatio(
                                 aspectRatio: 16 / 9,
                                 child: Image.network(
-                                  imgUrl ?? '',
+                                  imgUrl,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
                                     color: const Color(0xFFF1F5F9),
@@ -272,10 +254,10 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
                                 ),
                               ),
                             ),
-                          if ((imgUrl ?? '').isNotEmpty)
+                          if (imgUrl.isNotEmpty)
                             const SizedBox(height: 10),
-                          if ((it.content ?? '').isNotEmpty)
-                            Text(it.content ?? '',
+                          if (it.content.isNotEmpty)
+                            Text(it.content,
                                 style: const TextStyle(
                                     height: 1.35, color: Color(0xFF374151))),
                         ],

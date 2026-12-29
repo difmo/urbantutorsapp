@@ -1,10 +1,11 @@
 // lib/services/coin_service.dart
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:urbantutorsapp/models/coin_package.dart';
 import 'package:urbantutorsapp/models/my_coins.dart';
-import 'package:urbantutorsapp/services/ApiService.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
 import 'package:urbantutorsapp/utils/api_config.dart';
 import 'dart:developer' as developer;
 
@@ -187,7 +188,7 @@ class CoinService {
     final res = await ApiService.post(
         ApiConfig.fullPurchaseCoinsUrl, form,
         token: token);
-        print("Response from purchasecoins(razorpay-verify) → ${res.data}");
+        debugPrint("Response from purchasecoins(razorpay-verify) → ${res.data}");
 
       
     if (res.statusCode == 200 && res.data is Map) {

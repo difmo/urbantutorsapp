@@ -63,3 +63,9 @@ android {
 flutter {
     source '../..'
 }
+
+// Push notifications: active once google-services.json (from the Firebase
+// console) is placed in this folder.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}

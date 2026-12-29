@@ -6,12 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
-import 'package:urbantutorsapp/screens/controllers/lead_meta_controller.dart';
-import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
 import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/widgets/AdminDrawer.dart';
+import 'package:urbantutorsapp/widgets/admin_drawer.dart';
 
 class FeedbackAdmin extends StatefulWidget {
   const FeedbackAdmin({super.key});
@@ -57,14 +55,6 @@ class _FeedbackStudentState extends State<FeedbackAdmin> {
   final MasterDataController _master = Get.isRegistered<MasterDataController>()
       ? Get.find<MasterDataController>()
       : Get.put(MasterDataController());
-
-  final LeadMetaController _leadMeta = Get.isRegistered<LeadMetaController>()
-      ? Get.find<LeadMetaController>()
-      : Get.put(LeadMetaController());
-
-  final LocationController _loc = Get.isRegistered<LocationController>()
-      ? Get.find<LocationController>()
-      : Get.put(LocationController());
 
   late final CoinsController _c;
 

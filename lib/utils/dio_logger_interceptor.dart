@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 
@@ -223,7 +224,7 @@ class DioLoggerInterceptor extends Interceptor {
       if (line.length <= chunkSize) {
         final colored =
             color.isNotEmpty ? '$color$line${_AnsiColor.reset}' : line;
-        print(colored);
+        debugPrint(colored);
       } else {
         for (int i = 0; i < line.length; i += chunkSize) {
           final end = (i + chunkSize < line.length)
@@ -232,7 +233,7 @@ class DioLoggerInterceptor extends Interceptor {
           final chunk = line.substring(i, end);
           final colored =
               color.isNotEmpty ? '$color$chunk${_AnsiColor.reset}' : chunk;
-          print(colored);
+          debugPrint(colored);
         }
       }
     }

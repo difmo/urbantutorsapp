@@ -9,7 +9,7 @@ import 'package:urbantutorsapp/controllers/transaction_controller.dart';
 import 'package:urbantutorsapp/models/transaction_models.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/widgets/TutorDrawer.dart';
+import 'package:urbantutorsapp/widgets/tutor_drawer.dart';
 
 class TransactionsTutor extends StatefulWidget {
   const TransactionsTutor({super.key});

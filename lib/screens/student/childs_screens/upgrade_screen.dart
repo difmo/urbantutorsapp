@@ -1,5 +1,4 @@
 // lib/screens/student/childs_screens/coins_student.dart
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -30,10 +29,6 @@ class _CoinsStudentScreenState extends State<Upgradescreen> {
   final PayCourseController _payCourseController =
       Get.find<PayCourseController>();
 
-  static const blue = Color(0xFF4A90E2);
-
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final int _currentIndex = 0;
 
   late final ProfileUpdateController _p; // ⬅️ NEW
 
@@ -49,9 +44,9 @@ class _CoinsStudentScreenState extends State<Upgradescreen> {
       _c.refreshAll();
     });
 
-    print("Loaded courses:");
+    debugPrint("Loaded courses:");
     for (var course in _payCourseController.courses) {
-      print(course.toJson());
+      debugPrint('${course.toJson()}');
     }
 
     _p = Get.isRegistered<ProfileUpdateController>()
@@ -59,32 +54,6 @@ class _CoinsStudentScreenState extends State<Upgradescreen> {
         : Get.put(ProfileUpdateController());
     // Try to ensure profile is present
     _p.fetchProfileForStudent();
-  }
-
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
-  }
-
-  String _initial(String? name) {
-    final n = (name ?? '').trim();
-    if (n.isEmpty) return 'S';
-    return n.characters.first.toUpperCase();
-  }
-
-  String _firstName(String? name) {
-    final n = (name ?? '').trim();
-    if (n.isEmpty) return 'Student';
-    final parts = n.split(RegExp(r'\s+'));
-    return parts.first;
-  }
-
-  String _greet() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good Morning';
-    if (h < 17) return 'Good Afternoon';
-    return 'Good Evening';
   }
 
   @override
@@ -272,10 +241,10 @@ class _CoinsStudentScreenState extends State<Upgradescreen> {
       builder: (_) {
         final mq = MediaQuery.of(context);
 
-        final base = p.baseAmount ?? p.effectiveAmount;
+        final base = p.baseAmount;
         final discount = p.hasPercentOffer
             ? base * (p.discountPercentage ?? 0) / 100
-            : (p.flatOff ?? 0);
+            : p.flatOff;
         final effective = (base - discount).clamp(0, double.infinity);
         final gst = effective * 0.12;
         final total = effective + gst;
@@ -385,7 +354,7 @@ class _PackTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasOffer =
-        pack.hasPercentOffer || pack.flatOff > 0 || (pack.offers ?? 0) == 1;
+        pack.hasPercentOffer || pack.flatOff > 0 || pack.offers == 1;
 
     return InkWell(
       onTap: onTap,
@@ -440,10 +409,10 @@ class _PackTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              if ((pack.description ?? '').isNotEmpty) ...[
+              if (pack.description.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
-                  pack.description ?? '',
+                  pack.description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, color: Colors.black54),
@@ -509,99 +478,3 @@ class _TxnTile extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.primary,
-    required this.accent,
-    required this.onCoinTap,
-    required this.balance,
-    required this.initial, // ⬅️ NEW
-    required this.greeting, // ⬅️ NEW
-    required this.name, // ⬅️ NEW
-  });
-
-  final Color primary;
-  final Color accent;
-  final VoidCallback onCoinTap;
-  final String balance;
-
-  final String initial;
-  final String greeting;
-  final String name;
-  String _capFirst(String s) {
-    final t = s.trim();
-    if (t.isEmpty) return '';
-    return t[0].toUpperCase() + t.substring(1);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 8,
-        ),
-        // Avatar with gradient ring
-
-        const SizedBox(width: 12),
-
-        // Greeting + name (ellipsized)
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Wallet",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Coins chip
-        InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onCoinTap,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(22),
-                    border:
-                        Border.all(width: 1, color: AppColors.primaryColor)),
-                child: Row(
-                  children: [
-                    // const Icon(Icons.monetization_on,
-                    //     size: 16, color: Colors.white),
-                    const SizedBox(width: 6),
-
-                    Text(
-                      '${balance == "0" ? "Upgrade" : "$balance coins"} ',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-      ],
-    );
-  }
-}

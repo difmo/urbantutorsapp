@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/services/lead_meta_service.dart';
 
@@ -35,7 +36,7 @@ class LeadMetaController extends GetxController {
         }
       }
       classes.assignAll(merged.values.toList());
-      print('Fetched classes for boards $validIds: ${classes.length}');
+      debugPrint('Fetched classes for boards $validIds: ${classes.length}');
     } catch (e) {
       error.value = e.toString();
     } finally {
@@ -50,7 +51,7 @@ class LeadMetaController extends GetxController {
       subjects.clear();
       subjects.assignAll(await _service.getSubjectsByClassAndBoard1(
           selBoardIds: selBoardIds, selClassIds: selClassIds));
-      print('Fetched subjects: ${subjects.toList()}');
+      debugPrint('Fetched subjects: ${subjects.toList()}');
     } catch (e) {
       error.value = e.toString();
     } finally {
@@ -66,7 +67,7 @@ class LeadMetaController extends GetxController {
       subjects.clear();
       subjects.assignAll(await _service.getSubjectsByClassAndBoard(
           classId: classId, boardId: boardId));
-      print('Fetched subjects: ${subjects.toList()}');
+      debugPrint('Fetched subjects: ${subjects.toList()}');
     } catch (e) {
       error.value = e.toString();
     } finally {
@@ -82,7 +83,7 @@ class LeadMetaController extends GetxController {
       chapters.clear();
       chapters.assignAll(await _service.getChaptersBySubject(
           subjectId: subjectId, type: type));
-      print('Fetched chapters: ${chapters.toList()}');
+      debugPrint('Fetched chapters: ${chapters.toList()}');
     } catch (e) {
       error.value = e.toString();
     } finally {

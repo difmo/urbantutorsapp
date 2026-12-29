@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:urbantutorsapp/widgets/StudentDrawer.dart';
+import 'package:urbantutorsapp/widgets/student_drawer.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 

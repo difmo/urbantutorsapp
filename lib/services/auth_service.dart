@@ -1,13 +1,15 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:urbantutorsapp/models/user_new_modal.dart';
-import 'package:urbantutorsapp/services/ApiService.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
 import 'package:urbantutorsapp/utils/api_constants.dart';
 
 
 class AuthService {
+  static const noPushToken = 'STATIC_FB_TOKEN_ABC123';
+
   Future<Response> sendOtp(String mobile, {required String name, required int roleId}) async {
-    return await ApiService.post(ApiConstants.SEND_OTP, FormData.fromMap({
+    return await ApiService.post(ApiConstants.sendOtp, FormData.fromMap({
       'mobile': mobile,
       'name': name,
       'role_id': roleId,
@@ -18,14 +20,18 @@ Future<LoginResponse> verifyOtp({
   required String otp,
   required String name,
   required String roleId,
-  required String firebaseToken,
+  required String? firebaseToken,
 }) async {
   try {
     final Map<String, dynamic> data = {
       'mobile': mobile,
       'otp': otp,
       'role_id': roleId,
-      'firebase_token': "STATIC_FB_TOKEN_ABC123",
+      // The API has always received a value here, so keep the old placeholder
+      // when this device has no real push token.
+      'firebase_token': (firebaseToken == null || firebaseToken.isEmpty)
+          ? noPushToken
+          : firebaseToken,
     };
     if (name.trim().isNotEmpty &&
         name.trim().toLowerCase() != 'user' &&
@@ -33,7 +39,7 @@ Future<LoginResponse> verifyOtp({
       data['name'] = name.trim();
     }
     final response = await ApiService.post(
-      ApiConstants.VERIFY_OTP,
+      ApiConstants.verifyOtp,
       FormData.fromMap(data),
     );
     return LoginResponse.fromJson(response.data);

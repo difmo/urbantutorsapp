@@ -9,22 +9,8 @@ class RoleIntroScreen extends StatelessWidget {
 
   const RoleIntroScreen({super.key, required this.role, required this.roleId});
 
-  IconData getRoleIcon(String role) {
-    switch (role.toLowerCase()) {
-      case 'admin':
-        return Icons.admin_panel_settings;
-      case 'tutor':
-        return Icons.school;
-      case 'student':
-        return Icons.auto_stories;
-      default:
-        return Icons.account_circle;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final icon = getRoleIcon(role);
     final formattedRole = "${role[0].toUpperCase()}${role.substring(1)}";
 
     return Scaffold(

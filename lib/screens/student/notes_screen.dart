@@ -4,19 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
-import 'package:urbantutorsapp/controllers/lead_create_controller.dart';
 import 'package:urbantutorsapp/controllers/notes_controller.dart';
-import 'package:urbantutorsapp/controllers/pay_course_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
-import 'package:urbantutorsapp/screens/controllers/lead_meta_controller.dart';
-import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
-import 'package:urbantutorsapp/screens/student/ChapterDetailsScreen.dart';
+import 'package:urbantutorsapp/screens/student/chapter_details_screen.dart';
 import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/app_log.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
-import 'package:urbantutorsapp/widgets/StudentDrawer.dart';
+import 'package:urbantutorsapp/widgets/student_drawer.dart';
 
 class NotesScreen extends StatefulWidget {
   final String? flags;
@@ -42,43 +38,18 @@ class _NotesScreenState extends State<NotesScreen> {
   String? stateVal;
   String? modeVal;
 
-  final double _fee = 700;
-
   // GetX controllers
   final MasterDataController _md = Get.find<MasterDataController>();
   final NotesController _notesController = Get.put(NotesController());
 
-  final bool _submitting = false;
-
-  // GetX controllers
-  final LeadMetaController _lead = Get.find<LeadMetaController>();
-  final LocationController _loc = Get.find<LocationController>();
   late final CoinsController _c;
   late final ProfileUpdateController _p;
-  final PayCourseController _payCourseController =
-      Get.find<PayCourseController>();
 
-  static const _states = <String>[
-    'Delhi',
-    'Uttar Pradesh',
-    'Haryana',
-    'Maharashtra',
-    'Karnataka',
-    'Tamil Nadu'
-  ];
-  static const _modes = <String>['Online', 'Offline', 'Any'];
-  static const Color blue = Color(0xFF4A90E2);
-
-  final LeadCreateController _leadCreate =
-      Get.isRegistered<LeadCreateController>()
-          ? Get.find<LeadCreateController>()
-          : Get.put(LeadCreateController());
 
   // --- lead/user meta ---
   String? leadStatus; // "1" → active/requested, anything else → no request yet
   String? userName;
   String? userPhone;
-  bool _loadingUserMeta = true;
   bool get hasActiveLead => leadStatus == "1";
 
   Future<void> _loadUserMeta() async {
@@ -91,7 +62,6 @@ class _NotesScreenState extends State<NotesScreen> {
         leadStatus = s ?? "0";
         userName = n ?? "";
         userPhone = p ?? "";
-        _loadingUserMeta = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -99,7 +69,6 @@ class _NotesScreenState extends State<NotesScreen> {
         leadStatus = "0";
         userName = "";
         userPhone = "";
-        _loadingUserMeta = false;
       });
     }
   }
@@ -162,12 +131,6 @@ class _NotesScreenState extends State<NotesScreen> {
     return n.characters.first.toUpperCase();
   }
 
-  String _firstName(String? name) {
-    final n = _resolveName(name);
-    final parts = n.split(RegExp(r'\s+'));
-    return parts.first;
-  }
-
   InputDecoration _fieldDec(String hint) {
     return InputDecoration(
       hintText: hint,
@@ -213,7 +176,6 @@ class _NotesScreenState extends State<NotesScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   @override
   Widget build(BuildContext context) {
-    const blue = Color(0xFF4A90E2);
     final primary = AppColors.primaryColor;
     final accent = AppColors.accentColor;
     return Scaffold(
@@ -251,7 +213,6 @@ class _NotesScreenState extends State<NotesScreen> {
           final prof = _p.studentprofileData.value;
           final name = prof?.studentName?.trim();
           final initial = _initial(name);
-          final displayName = _firstName(name);
 
           if (loadingCoins && wallet == null && prof == null) {
             return const SizedBox(
@@ -314,7 +275,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     return _dropdownDec(
                       DropdownButtonFormField<int>(
                         isExpanded: true,
-                        value: selVal,
+                        initialValue: selVal,
                         decoration: _fieldDec('Select Board'),
                         items: boards
                             .map((b) => DropdownMenuItem<int>(
@@ -348,13 +309,13 @@ class _NotesScreenState extends State<NotesScreen> {
                     final classes = _notesController.classes;
                     final fetching = _notesController.loadingClasses.value;
                     final selVal = (classId != null &&
-                            classes.any((c) => c.class_id == classId))
+                            classes.any((c) => c.classId == classId))
                         ? classId
                         : null;
                     return _dropdownDec(
                       DropdownButtonFormField<int>(
                         isExpanded: true,
-                        value: selVal,
+                        initialValue: selVal,
                         decoration: _fieldDec(boardId == null
                                 ? 'Select Class'
                                 : (fetching ? 'Loading Classes...' : 'Select Class'))
@@ -373,8 +334,8 @@ class _NotesScreenState extends State<NotesScreen> {
                         ),
                         items: classes
                             .map((c) => DropdownMenuItem<int>(
-                                  value: c.class_id,
-                                  child: Text(c.ClassName,
+                                  value: c.classId,
+                                  child: Text(c.className,
                                       overflow: TextOverflow.ellipsis),
                                 ))
                             .toList(),
@@ -412,7 +373,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     return _dropdownDec(
                       DropdownButtonFormField<int>(
                         isExpanded: true,
-                        value: selVal,
+                        initialValue: selVal,
                         decoration: _fieldDec(classId == null
                                 ? 'Select Subject'
                                 : (fetching ? 'Loading Subjects...' : 'Select Subject'))
@@ -480,7 +441,7 @@ class _NotesScreenState extends State<NotesScreen> {
                         _dropdownDec(
                           DropdownButtonFormField<int>(
                             isExpanded: true,
-                            value: selVal,
+                            initialValue: selVal,
                             decoration: _fieldDec(hint).copyWith(
                               suffixIcon: fetching
                                   ? const Padding(

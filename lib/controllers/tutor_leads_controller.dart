@@ -132,5 +132,5 @@ class TutorLeadsController extends GetxController {
   // Convenience getters for tabs
   List<TutorLead> get enquiries => leads;
   List<TutorLead> get nearby =>
-      leads.where((l) => (l.mode ?? '').toLowerCase() == 'offline').toList();
+      leads.where((l) => l.mode.toLowerCase() == 'offline').toList();
 }

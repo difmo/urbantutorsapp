@@ -39,7 +39,7 @@ class CustomTeacherNavBar extends StatelessWidget {
         showUnselectedLabels: true,
         onTap: onTap,
         items: [
-          _buildItem(FontAwesomeIcons.home, 'Home', 0, currentIndex),
+          _buildItem(FontAwesomeIcons.house, 'Home', 0, currentIndex),
           _buildItem(FontAwesomeIcons.noteSticky, 'Notes', 1, currentIndex),
           _buildItem(FontAwesomeIcons.book, 'PYQs', 2, currentIndex),
           _buildItem(

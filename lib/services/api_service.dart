@@ -12,7 +12,7 @@ export 'package:urbantutorsapp/services/api_exception.dart';
 class ApiService {
   static final Dio _dio = Dio(
     BaseOptions(
-      baseUrl: ApiConstants.BASE_URL,
+      baseUrl: ApiConstants.baseUrl,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),
       // Profile forms upload photos; allow slow mobile connections.
@@ -29,7 +29,7 @@ class ApiService {
 
   /// `data` should be:
   /// - `FormData()` (recommended for your APIs) OR
-  /// - plain Map<String, dynamic> (we'll wrap to FormData)
+  /// - plain `Map<String, dynamic>` (we'll wrap to FormData)
   static Future<Response> post(
     String path,
     dynamic data, {

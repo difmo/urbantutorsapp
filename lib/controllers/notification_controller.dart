@@ -1,6 +1,6 @@
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
-import 'package:urbantutorsapp/models/notification/AppNotification.dart';
+import 'package:urbantutorsapp/models/notification/app_notification.dart';
 import 'package:urbantutorsapp/services/notification_service.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 

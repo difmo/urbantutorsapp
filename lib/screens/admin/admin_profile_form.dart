@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
 import 'package:urbantutorsapp/utils/geo_helper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
@@ -208,7 +207,8 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
       if (mounted) setState(() => _overlayLoading = true);
 
       Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings:
+            const LocationSettings(accuracy: LocationAccuracy.high),
       );
 
       // Get address from coordinates with resilient HTTP fallback
@@ -319,8 +319,6 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
 
   @override
   Widget build(BuildContext context) {
-    final boards =
-        _masterDataController.masterData.value?.data.boardLead ?? [];
     final primary = AppColors.primaryColor;
     final accent = AppColors.accentColor;
     return Scaffold(
@@ -702,11 +700,6 @@ class _Header extends StatelessWidget {
   final String greeting;
   final String name;
   final String? profileImage;
-  String _capFirst(String s) {
-    final t = s.trim();
-    if (t.isEmpty) return '';
-    return t[0].toUpperCase() + t.substring(1);
-  }
 
   @override
   Widget build(BuildContext context) {

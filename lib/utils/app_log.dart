@@ -21,17 +21,17 @@ class AppLog {
             ? _ansiBoldGreen
             : (isWarning ? _ansiBoldYellow : _ansiBoldCyan));
 
-    print('$color[$name] $msg$_ansiReset');
+    debugPrint('$color[$name] $msg$_ansiReset');
   }
 
   static void s(String msg, {String name = 'UT'}) {
     if (!kReleaseMode) dev.log(msg, name: name);
-    print('$_ansiBoldGreen[$name][SUCCESS] $msg$_ansiReset');
+    debugPrint('$_ansiBoldGreen[$name][SUCCESS] $msg$_ansiReset');
   }
 
   static void w(String msg, {String name = 'UT'}) {
     if (!kReleaseMode) dev.log(msg, name: name);
-    print('$_ansiBoldYellow[$name][WARN] $msg$_ansiReset');
+    debugPrint('$_ansiBoldYellow[$name][WARN] $msg$_ansiReset');
   }
 
   static void e(String msg,
@@ -40,9 +40,9 @@ class AppLog {
       dev.log(msg, name: name, error: error, stackTrace: st, level: 1000);
     }
     final errStr = error != null ? ' $error' : '';
-    print('$_ansiBoldRed[$name][ERROR] $msg$errStr$_ansiReset');
+    debugPrint('$_ansiBoldRed[$name][ERROR] $msg$errStr$_ansiReset');
     if (st != null && !kReleaseMode) {
-      print('$_ansiBoldRed$st$_ansiReset');
+      debugPrint('$_ansiBoldRed$st$_ansiReset');
     }
   }
 }

@@ -48,7 +48,7 @@ String _resolveLeadNumber(TutorLead lead, [GrabLead? grabbed]) {
 
 Future<void> _makeCall(String phone, BuildContext context) async {
   final clean = phone.replaceAll(RegExp(r'[^\d+]'), '').trim();
-  print("📞 [DIALER] Calling lead contact number: $clean (original: $phone)");
+  debugPrint("📞 [DIALER] Calling lead contact number: $clean (original: $phone)");
 
   if (clean.isEmpty) {
     if (context.mounted) {
@@ -62,16 +62,16 @@ Future<void> _makeCall(String phone, BuildContext context) async {
   final uri = Uri.parse('tel:$clean');
   try {
     bool ok = await launchUrl(uri);
-    print("📞 [DIALER] launchUrl standard: $ok");
+    debugPrint("📞 [DIALER] launchUrl standard: $ok");
     if (!ok) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   } catch (e) {
-    print("📞 [DIALER] Error launching $uri: $e");
+    debugPrint("📞 [DIALER] Error launching $uri: $e");
     try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e2) {
-      print("📞 [DIALER] External launch error: $e2");
+      debugPrint("📞 [DIALER] External launch error: $e2");
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not open phone dialer: $clean')),
@@ -83,7 +83,7 @@ Future<void> _makeCall(String phone, BuildContext context) async {
 
 /// Directly unlocks the lead (if needed) and triggers a phone call to the contact number.
 Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
-  print("🚀 [UNLOCK] Button clicked for Lead #${lead.id} (${lead.studentName})");
+  debugPrint("🚀 [UNLOCK] Button clicked for Lead #${lead.id} (${lead.studentName})");
 
   final leads = Get.isRegistered<TutorLeadsController>()
       ? Get.find<TutorLeadsController>()
@@ -100,13 +100,13 @@ Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
   // 1. Get the exact contact number that was added in the lead!
   final existing = leads.grabbedFor(lead.id);
   String phone = _resolveLeadNumber(lead, existing);
-  print("🚀 [UNLOCK] Resolved lead contact number: '$phone'");
+  debugPrint("🚀 [UNLOCK] Resolved lead contact number: '$phone'");
 
   // 2. If phone is not yet present, await grabLead from backend to fetch unmasked number
   if (phone.isEmpty) {
     try {
       final res = await leads.grabLead(lead.id.toString());
-      print("🚀 [UNLOCK] grabLead response: $res");
+      debugPrint("🚀 [UNLOCK] grabLead response: $res");
       if (res is Map) {
         final d = res['data'];
         if (d is Map) {
@@ -136,17 +136,17 @@ Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
         Get.find<CoinsController>().fetchMyCoins();
       }
     } catch (e) {
-      print("🚀 [UNLOCK] grabLead error: $e");
+      debugPrint("🚀 [UNLOCK] grabLead error: $e");
     }
   } else {
     // If phone is already available, fire grabLead in background to track without delaying the call
     leads.grabLead(lead.id.toString()).then((res) {
-      print("🚀 [UNLOCK] Background grabLead response: $res");
+      debugPrint("🚀 [UNLOCK] Background grabLead response: $res");
       if (Get.isRegistered<CoinsController>()) {
         Get.find<CoinsController>().fetchMyCoins();
       }
     }).catchError((e) {
-      print("🚀 [UNLOCK] Background grabLead error: $e");
+      debugPrint("🚀 [UNLOCK] Background grabLead error: $e");
     });
   }
 
@@ -157,7 +157,7 @@ Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
         (x) => x.id == lead.id || x.id.toString() == lead.id.toString());
     if (s != null && isValid(s.mobile)) {
       phone = s.mobile.trim();
-      print("🚀 [UNLOCK] Phone found from LeadController: '$phone'");
+      debugPrint("🚀 [UNLOCK] Phone found from LeadController: '$phone'");
     }
   }
 
@@ -166,18 +166,18 @@ Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
         (s) => s.id == lead.id || s.id.toString() == lead.id.toString());
     if (sLead != null && isValid(sLead.mobile)) {
       phone = sLead.mobile.trim();
-      print("🚀 [UNLOCK] Phone found from studentLead: '$phone'");
+      debugPrint("🚀 [UNLOCK] Phone found from studentLead: '$phone'");
     }
   }
 
   // 4. CALL THAT EXACT NUMBER IMMEDIATELY!
   if (phone.isNotEmpty) {
-    print("🚀 [UNLOCK] Placing call to lead contact: '$phone' now!");
+    debugPrint("🚀 [UNLOCK] Placing call to lead contact: '$phone' now!");
     if (context.mounted) {
       await _makeCall(phone, context);
     }
   } else {
-    print("❌ [UNLOCK] No contact number found in lead #${lead.id}!");
+    debugPrint("❌ [UNLOCK] No contact number found in lead #${lead.id}!");
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

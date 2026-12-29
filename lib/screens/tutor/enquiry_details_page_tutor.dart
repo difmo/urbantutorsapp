@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
-import 'package:urbantutorsapp/controllers/pay_course_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/controllers/tutor_leads_controller.dart';
 import 'package:urbantutorsapp/models/tutor_lead.dart';
@@ -50,12 +48,6 @@ class LeadDetailPage extends StatefulWidget {
 class _LeadDetailPageState extends State<LeadDetailPage> {
   late final CoinsController _c;
   late final ProfileUpdateController _p;
-
-  // Guarded init (avoids Get.find crash if not registered)
-  late final PayCourseController _payCourseController =
-      Get.isRegistered<PayCourseController>()
-          ? Get.find<PayCourseController>()
-          : Get.put(PayCourseController());
 
   @override
   void initState() {
@@ -287,12 +279,11 @@ Apply on the Urban Tutors app:
 https://play.google.com/store/apps/details?id=pro.urbantutors.app
 ''';
 
-    Share.share(text, subject: 'Tuition Lead #$leadNo');
+    SharePlus.instance.share(ShareParams(text: text, subject: 'Tuition Lead #$leadNo'));
   }
 
   @override
   Widget build(BuildContext context) {
-    final leadNo = _val(['lead', 'id'], widget.enquiry.id.toString());
     final grabId = _grabId();
 
     final primary = AppColors.primaryColor;
@@ -551,201 +542,6 @@ https://play.google.com/store/apps/details?id=pro.urbantutors.app
     );
   }
 
-  void _showContactSheet(BuildContext context) {
-    final name = _val(['student_name', 'name'], 'Student');
-    final phone = _val(['mobile', 'student_mobile', 'student_mobile_no', 'student_phone', 'phone', 'contact'], '');
-    final area = _val(['location', 'locality'], '—');
-    final mode = _val(['mode'], '—');
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: false,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _sheetGrabber(),
-              const SizedBox(height: 6),
-              const Text('Contact Details',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              _contactTile(Icons.person, 'Name', name),
-              _contactTile(
-                  Icons.phone, 'Phone', phone.isEmpty ? 'Not provided' : phone),
-              _contactTile(Icons.location_on_outlined, 'Locality', area),
-              _contactTile(Icons.computer, 'Mode', mode),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _pillAction(
-                      icon: Icons.call,
-                      label: 'Call',
-                      onTap: phone.isEmpty
-                          ? null
-                          : () => _launchUrl('tel:$phone', context),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _pillAction(
-                      icon: Icons.chat_bubble_outline,
-                      label: 'WhatsApp',
-                      onTap: phone.isEmpty
-                          ? null
-                          : () => _launchUrl(
-                                'https://wa.me/$phone?text=Hi%2C%20I%20am%20interested%20in%20your%20tuition%20requirement.',
-                                context,
-                              ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _pillAction(
-                      icon: Icons.copy,
-                      label: 'Copy',
-                      onTap: phone.isEmpty
-                          ? null
-                          : () async {
-                              await Clipboard.setData(
-                                  ClipboardData(text: phone));
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content: Text('Number copied')));
-                              }
-                            },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showVipSheet(BuildContext context) {
-    const String vipName = 'VIP Tutors Bureau';
-    const String vipPhone = '+919876543210';
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: false,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _sheetGrabber(),
-              const SizedBox(height: 6),
-              const Text(
-                'VIP Contact',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 12),
-              _contactTile(Icons.person, 'Name', vipName),
-              _contactTile(Icons.phone, 'Phone', vipPhone),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _contactTile(IconData icon, String label, String value) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: Colors.black54),
-          const SizedBox(width: 10),
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: const TextStyle(color: Colors.black87, fontSize: 14),
-                children: [
-                  const TextSpan(
-                    text: 'Name: ',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  TextSpan(
-                    text: label == 'Name' ? value : value,
-                    style: const TextStyle(color: Colors.black87),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _pillAction(
-      {required IconData icon, required String label, VoidCallback? onTap}) {
-    final enabled = onTap != null;
-    return ElevatedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 18),
-      label: Text(label),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: enabled ? Colors.blue : Colors.grey.shade300,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-  }
-
-  Widget _sheetGrabber() => Center(
-        child: Container(
-          width: 36,
-          height: 4,
-          decoration: BoxDecoration(
-            color: Colors.black12,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-      );
-
-  Future<void> _launchUrl(String url, BuildContext context) async {
-    try {
-      final uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Cannot open: $url')),
-          );
-        }
-      }
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to launch')),
-        );
-      }
-    }
-  }
 }
 
 class _Header extends StatelessWidget {

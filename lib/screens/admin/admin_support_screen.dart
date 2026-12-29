@@ -6,12 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
-import 'package:urbantutorsapp/screens/controllers/lead_meta_controller.dart';
-import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
 import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/widgets/AdminDrawer.dart';
+import 'package:urbantutorsapp/widgets/admin_drawer.dart';
 
 class AdminSupportScreen extends StatefulWidget {
   const AdminSupportScreen({super.key});
@@ -21,7 +19,6 @@ class AdminSupportScreen extends StatefulWidget {
 }
 
 class _NotificationStudentState extends State<AdminSupportScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
 
@@ -30,24 +27,6 @@ class _NotificationStudentState extends State<AdminSupportScreen> {
     _titleCtrl.dispose();
     _descCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _submitFeedback() async {
-    if (!_formKey.currentState!.validate()) return;
-    final sent = await SupportContact.compose(
-      subject: 'Feedback: ${_titleCtrl.text.trim()}',
-      body: _descCtrl.text.trim(),
-    );
-    if (!mounted) return;
-    if (sent) {
-      _titleCtrl.clear();
-      _descCtrl.clear();
-    }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(sent
-          ? 'Your email app is open. Tap Send to deliver your feedback.'
-          : 'No email app found. Please write to ${SupportContact.email}.'),
-    ));
   }
 
   // Controllers
@@ -59,43 +38,7 @@ class _NotificationStudentState extends State<AdminSupportScreen> {
       ? Get.find<MasterDataController>()
       : Get.put(MasterDataController());
 
-  final LeadMetaController _leadMeta = Get.isRegistered<LeadMetaController>()
-      ? Get.find<LeadMetaController>()
-      : Get.put(LeadMetaController());
-
-  final LocationController _loc = Get.isRegistered<LocationController>()
-      ? Get.find<LocationController>()
-      : Get.put(LocationController());
-
   late final CoinsController _c;
-
-  InputDecoration _dec({
-    required String label,
-    String? hint,
-  }) {
-    return InputDecoration(
-      counterText: '',
-      labelText: label,
-      labelStyle: const TextStyle(fontSize: 14, color: Colors.black),
-      hintText: hint,
-      hintStyle: TextStyle(color: Colors.grey.shade500),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppColors.primaryColor, width: 1.5),
-      ),
-    );
-  }
 
   // Misc
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -383,11 +326,6 @@ class _Header extends StatelessWidget {
   final String initial;
   final String greeting;
   final String name;
-  String _capFirst(String s) {
-    final t = s.trim();
-    if (t.isEmpty) return '';
-    return t[0].toUpperCase() + t.substring(1);
-  }
 
   @override
   Widget build(BuildContext context) {

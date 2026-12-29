@@ -32,9 +32,9 @@ class StudentProfileResponsdModal {
 
 class StudentProfileDataNew {
   final int id;
-  final int? profile_status;
+  final int? profileStatus;
   final String? profileId;
-  final String? profile_picture;
+  final String? profilePicture;
   final int? leadStatus;
   final String? studentName;
   final String? mobile;
@@ -67,8 +67,8 @@ class StudentProfileDataNew {
 
   StudentProfileDataNew({
     required this.id,
-    this.profile_status,
-    this.profile_picture,
+    this.profileStatus,
+    this.profilePicture,
     this.profileId,
     this.leadStatus,
     this.studentName,
@@ -174,9 +174,9 @@ class StudentProfileDataNew {
 
     return StudentProfileDataNew(
       id: json['id'] ?? 0,
-      profile_status: json['profile_status'] ?? json['tutorburo_profile_status']??0,
+      profileStatus: json['profile_status'] ?? json['tutorburo_profile_status']??0,
       profileId: json['profile_id'],
-      profile_picture: json['profile_picture'],
+      profilePicture: json['profile_picture'],
       leadStatus: json['lead_status'],
       studentName: resolvedStudentName,
       mobile: resolvedMobile,
@@ -217,9 +217,9 @@ class StudentProfileDataNew {
   Map<String, dynamic> toJson() {
     return {
       "id": id,
-      "profile_status": profile_status,
+      "profile_status": profileStatus,
       "profile_id": profileId,
-      "profile_picture": profile_picture,
+      "profile_picture": profilePicture,
       "lead_status": leadStatus,
       "student_name": studentName,
       "mobile": mobile,
@@ -251,9 +251,9 @@ class StudentProfileDataNew {
 
   StudentProfileDataNew copyWith({
     int? id,
-    int? profile_status,
+    int? profileStatus,
     String? profileId,
-    String? profile_picture,
+    String? profilePicture,
     int? leadStatus,
     String? studentName,
     String? mobile,
@@ -284,9 +284,9 @@ class StudentProfileDataNew {
   }) {
     return StudentProfileDataNew(
       id: id ?? this.id,
-      profile_status: profile_status ?? this.profile_status,
+      profileStatus: profileStatus ?? this.profileStatus,
       profileId: profileId ?? this.profileId,
-      profile_picture: profile_picture ?? this.profile_picture,
+      profilePicture: profilePicture ?? this.profilePicture,
       leadStatus: leadStatus ?? this.leadStatus,
       studentName: studentName ?? this.studentName,
       mobile: mobile ?? this.mobile,

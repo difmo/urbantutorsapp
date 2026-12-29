@@ -30,7 +30,7 @@ class MasterDataController extends GetxController {
       final data = await _service.getMasterData();
       masterData.value = data;
 
-      AppLog.i('[MD] Fetch success. boards=${data.data.boardLead.length ?? 0}');
+      AppLog.i('[MD] Fetch success. boards=${data.data.boardLead.length}');
     } catch (e, st) {
       errorMessage.value = e.toString();
       AppLog.e('[MD] Fetch failed', error: e, st: st);

@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:urbantutorsapp/screens/welcome/welcome_screen.dart';
-import 'package:urbantutorsapp/widgets/CustomStudentNavBar.dart';
-import 'package:urbantutorsapp/widgets/CustomTeacherNavBar.dart';
+import 'package:urbantutorsapp/widgets/custom_student_nav_bar.dart';
+import 'package:urbantutorsapp/widgets/custom_teacher_nav_bar.dart';
 
 void main() {
   testWidgets('WelcomeScreen shows the three role buttons', (tester) async {

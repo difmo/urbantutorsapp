@@ -8,7 +8,6 @@ class SupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primaryColor = AppColors.primaryColor;
-    final accentColor = AppColors.accentColor;
 
     return SafeArea(
       child: Scaffold(

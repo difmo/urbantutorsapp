@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:urbantutorsapp/models/transaction_models.dart';
-import 'package:urbantutorsapp/services/ApiService.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
 
 import 'package:urbantutorsapp/utils/api_config.dart';
 

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:urbantutorsapp/models/notification/AppNotification.dart';
-import 'package:urbantutorsapp/services/ApiService.dart';
+import 'package:urbantutorsapp/models/notification/app_notification.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
 import 'package:urbantutorsapp/utils/api_config.dart';
 
 /// Service that talks to the notifications API.

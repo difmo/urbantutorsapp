@@ -32,10 +32,6 @@ class _CoinsStudentScreenState extends State<CoinsStudentScreen> {
   final PayCourseController _payCourseController =
       Get.find<PayCourseController>();
 
-  static const blue = Color(0xFF4A90E2);
-
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final int _currentIndex = 0;
 
   late final ProfileUpdateController _p; // ⬅️ NEW
 
@@ -51,9 +47,9 @@ class _CoinsStudentScreenState extends State<CoinsStudentScreen> {
       _c.refreshAll();
     });
 
-    print("Loaded courses:");
+    debugPrint("Loaded courses:");
     for (var course in _payCourseController.courses) {
-      print(course.toJson());
+      debugPrint('${course.toJson()}');
     }
 
     _p = Get.isRegistered<ProfileUpdateController>()
@@ -98,13 +94,6 @@ class _CoinsStudentScreenState extends State<CoinsStudentScreen> {
     return parts.first;
   }
 
-  String _greet() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good Morning';
-    if (h < 17) return 'Good Afternoon';
-    return 'Good Evening';
-  }
-
   @override
   Widget build(BuildContext context) {
     final primary = AppColors.primaryColor;
@@ -141,7 +130,6 @@ class _CoinsStudentScreenState extends State<CoinsStudentScreen> {
           final prof = _p.studentprofileData.value;
           final name = prof?.studentName?.trim();
           final initial = _initial(name);
-          final greet = _greet();
           final displayName = _firstName(name);
 
           if (loadingCoins && wallet == null && prof == null) {
@@ -343,10 +331,10 @@ class _CoinsStudentScreenState extends State<CoinsStudentScreen> {
       builder: (_) {
         final mq = MediaQuery.of(context);
 
-        final base = p.baseAmount ?? p.effectiveAmount;
+        final base = p.baseAmount;
         final discount = p.hasPercentOffer
             ? base * (p.discountPercentage ?? 0) / 100
-            : (p.flatOff ?? 0);
+            : p.flatOff;
         final effective = (base - discount).clamp(0, double.infinity);
         final gst = effective * 0.12;
         final total = effective + gst;
@@ -456,7 +444,7 @@ class _PackTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasOffer =
-        pack.hasPercentOffer || pack.flatOff > 0 || (pack.offers ?? 0) == 1;
+        pack.hasPercentOffer || pack.flatOff > 0 || pack.offers == 1;
 
     return InkWell(
       onTap: onTap,
@@ -511,10 +499,10 @@ class _PackTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              if ((pack.description ?? '').isNotEmpty) ...[
+              if (pack.description.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
-                  pack.description ?? '',
+                  pack.description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, color: Colors.black54),
@@ -599,11 +587,6 @@ class _Header extends StatelessWidget {
   final String initial;
   final String greeting;
   final String name;
-  String _capFirst(String s) {
-    final t = s.trim();
-    if (t.isEmpty) return '';
-    return t[0].toUpperCase() + t.substring(1);
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -11,14 +11,6 @@ int _int(dynamic v) {
   return int.tryParse(s) ?? double.tryParse(s)?.toInt() ?? 0;
 }
 
-double _double(dynamic v) {
-  if (v == null) return 0.0;
-  if (v is double) return v;
-  if (v is int) return v.toDouble();
-  final s = v.toString().trim();
-  return double.tryParse(s) ?? 0.0;
-}
-
 String? _nullableString(dynamic v) {
   if (v == null) return null;
   final s = v.toString().trim();
@@ -87,20 +79,6 @@ class MasterData {
   });
 
   factory MasterData.fromJson(Map<String, dynamic> json) {
-    T safeParseList<T>(
-        dynamic src, T Function(Map<String, dynamic>) converter) {
-      final out = <T>[];
-      if (src is List) {
-        for (final e in src) {
-          if (e is Map<String, dynamic>) {
-            out.add(converter(e));
-          } else if (e is Map) {
-            out.add(converter(Map<String, dynamic>.from(e)));
-          }
-        }
-      }
-      return out as T;
-    }
 
     final privacy = _nullableString(json['privacy_Policy'] ?? json['privacyPolicy']);
 

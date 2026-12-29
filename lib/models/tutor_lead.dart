@@ -10,13 +10,13 @@ class TutorLead {
   final String price;
   final String coins;
   final String leadCount;
-  final String lead_status;
-  final String lead_message;
+  final String leadStatus;
+  final String leadMessage;
   final String state;
   final String location;
   final String latitude;
   final String longitude;
-  final String place_id;
+  final String placeId;
   final String mode; // Online/Offline
   final String remark;
   final int status;
@@ -33,12 +33,12 @@ class TutorLead {
     required this.subjectName,
     required this.coins,
     required this.leadCount,
-    required this.lead_status,
-    required this.lead_message,
+    required this.leadStatus,
+    required this.leadMessage,
     required this.remark,
     required this.latitude,
     required this.longitude,
-    required this.place_id,
+    required this.placeId,
     required this.mobile,
     required this.price,
     required this.state,
@@ -85,12 +85,12 @@ class TutorLead {
         subjectName: (j['subject_name'] ?? j['subjectname'] ?? j['subject'] ?? '').toString(),
         coins: (j['coins'] ?? j['coins_needed'] ?? j['coin'] ?? '').toString(),
         leadCount: _extractLeadCount(j),
-        lead_status: (j['lead_status'] ?? '').toString(),
-        lead_message: (j['lead_message'] ?? '').toString(),
+        leadStatus: (j['lead_status'] ?? '').toString(),
+        leadMessage: (j['lead_message'] ?? '').toString(),
         remark: (j['remark'] ?? j['remarks'] ?? j['note'] ?? j['notes'] ?? '').toString(),
         latitude: (j['latitude'] ?? '').toString(),
         longitude: (j['longitude'] ?? '').toString(),
-        place_id: (j['place_id'] ?? '').toString(),
+        placeId: (j['place_id'] ?? '').toString(),
         mobile: _extractLeadMobile(j),
         price: (j['price'] ?? j['fee'] ?? '').toString(),
         state: (j['state'] ?? '').toString(),
@@ -153,15 +153,15 @@ class TutorLead {
         'max_tutors': leadCount,
         'max_hits': leadCount,
         'leadCount': leadCount,
-        'lead_status': lead_status,
-        'lead_message': lead_message,
+        'lead_status': leadStatus,
+        'lead_message': leadMessage,
         'remark': remark,
         'remarks': remark,
         'note': remark,
         'notes': remark,
         'latitude': latitude,
         'longitude': longitude,
-        'place_id': place_id,
+        'place_id': placeId,
         'state': state,
         'location': location,
         'mode': mode,

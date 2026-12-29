@@ -31,16 +31,16 @@ class StudentLead {
   final String price;
   final String coins;
   final String leadCount;
-  final String lead_status;
-  final String lead_message;
+  final String leadStatus;
+  final String leadMessage;
   final String state;
   final String location;
   final String latitude;
   final String longitude;
-  final String place_id;
+  final String placeId;
   final String mode; // Online/Offline
   final String remark;
-  final int share_status;
+  final int shareStatus;
   final int status;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -55,13 +55,13 @@ class StudentLead {
     required this.subjectName,
     required this.coins,
     required this.leadCount,
-    required this.lead_status,
-    required this.lead_message,
+    required this.leadStatus,
+    required this.leadMessage,
     required this.remark,
-    required this.share_status,
+    required this.shareStatus,
     required this.latitude,
     required this.longitude,
-    required this.place_id,
+    required this.placeId,
     required this.mobile,
     required this.price,
     required this.state,
@@ -82,13 +82,13 @@ class StudentLead {
         subjectName: (j['subject_name'] ?? j['subjectname'] ?? j['subject'] ?? '').toString(),
         coins: (j['coins'] ?? j['coins_needed'] ?? j['coin'] ?? '').toString(),
         leadCount: _extractLeadCount(j),
-        lead_status: (j['lead_status'] ?? '').toString(),
-        lead_message: (j['lead_message'] ?? '').toString(),
+        leadStatus: (j['lead_status'] ?? '').toString(),
+        leadMessage: (j['lead_message'] ?? '').toString(),
         remark: (j['remark'] ?? j['remarks'] ?? j['note'] ?? j['notes'] ?? '').toString(),
-        share_status: (j['share_status'] ?? 0),
+        shareStatus: (j['share_status'] ?? 0),
         latitude: (j['latitude'] ?? '').toString(),
         longitude: (j['longitude'] ?? '').toString(),
-        place_id: (j['place_id'] ?? '').toString(),
+        placeId: (j['place_id'] ?? '').toString(),
         mobile: (j['mobile'] ?? '').toString(),
         price: (j['price'] ?? j['fee'] ?? '').toString(),
         state: (j['state'] ?? '').toString(),
@@ -151,20 +151,20 @@ class StudentLead {
         'max_tutors': leadCount,
         'max_hits': leadCount,
         'leadCount': leadCount,
-        'lead_status': lead_status,
-        'lead_message': lead_message,
+        'lead_status': leadStatus,
+        'lead_message': leadMessage,
         'remark': remark,
         'remarks': remark,
         'note': remark,
         'notes': remark,
         'latitude': latitude,
         'longitude': longitude,
-        'place_id': place_id,
+        'place_id': placeId,
         'state': state,
         'location': location,
         'mode': mode,
         'status': status,
-        'share_status': share_status,
+        'share_status': shareStatus,
         'created_at': createdAt?.toIso8601String(),
         'updated_at': updatedAt?.toIso8601String(),
       };

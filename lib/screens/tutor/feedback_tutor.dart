@@ -8,7 +8,7 @@ import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
-import 'package:urbantutorsapp/widgets/TutorDrawer.dart';
+import 'package:urbantutorsapp/widgets/tutor_drawer.dart';
 
 class FeedbackTutor extends StatefulWidget {
   const FeedbackTutor({super.key});
@@ -31,7 +31,6 @@ class _FeedbackStudentState extends State<FeedbackTutor> {
   String? leadStatus; // "1" → active/requested, anything else → no request yet
   String? userName;
   String? userPhone;
-  bool _loadingUserMeta = true;
   bool get hasActiveLead => leadStatus == "1";
 
   Future<void> _loadUserMeta() async {
@@ -44,7 +43,6 @@ class _FeedbackStudentState extends State<FeedbackTutor> {
         leadStatus = s ?? "0";
         userName = n ?? "";
         userPhone = p ?? "";
-        _loadingUserMeta = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -52,7 +50,6 @@ class _FeedbackStudentState extends State<FeedbackTutor> {
         leadStatus = "0";
         userName = "";
         userPhone = "";
-        _loadingUserMeta = false;
       });
     }
   }
@@ -81,19 +78,6 @@ class _FeedbackStudentState extends State<FeedbackTutor> {
     _p.fetchProfileForTutor();
 
     _loadUserMeta(); // ✅ proper async load of lead status & user info
-  }
-
-  String _initial(String? name) {
-    final n = (name ?? '').trim();
-    if (n.isEmpty) return 'T';
-    return n.characters.first.toUpperCase();
-  }
-
-  String _firstName(String? name) {
-    final n = (name ?? '').trim();
-    if (n.isEmpty) return 'Tutor';
-    final parts = n.split(RegExp(r'\s+'));
-    return parts.first;
   }
 
   @override

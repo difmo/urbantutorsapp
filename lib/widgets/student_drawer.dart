@@ -88,7 +88,7 @@ class _StudentDrawerState extends State<StudentDrawer> {
   void _shareApp() {
     const playStoreLink =
         'https://play.google.com/store/apps/details?id=pro.urbantutors.app&pcampaignid=web_share';
-    Share.share('Check out Urban Tutors App: $playStoreLink');
+    SharePlus.instance.share(ShareParams(text: 'Check out Urban Tutors App: $playStoreLink'));
   }
 
   // Helpers
@@ -189,8 +189,6 @@ class _StudentDrawerState extends State<StudentDrawer> {
                     : (cached != null && cached.trim().isNotEmpty && cached.trim().toLowerCase() != 'user')
                         ? cached.trim()
                         : (serverName.isNotEmpty ? serverName : 'User');
-                final mobile = _str(p?.mobile, fallback: '');
-                final course = _str(p?.courseName, fallback: '');
                 final profileId =
                     _str(p?.profileId, fallback: ''); // if present in model
                 final displayName = _firstName(name);
@@ -219,11 +217,11 @@ class _StudentDrawerState extends State<StudentDrawer> {
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                     width: 2, color: AppColors.primaryColor)),
-                            child: (p?.profile_picture != null && p!.profile_picture!.isNotEmpty)
+                            child: (p?.profilePicture != null && p!.profilePicture!.isNotEmpty)
                                 ? CircleAvatar(
                                     radius: 30,
                                     backgroundImage: () {
-                                      final img = p.profile_picture!;
+                                      final img = p.profilePicture!;
                                       if (img.startsWith('http')) {
                                         return NetworkImage(img);
                                       } else if (img.startsWith('data:')) {

@@ -8,7 +8,6 @@ import 'package:urbantutorsapp/models/profile_modals/student_profile_response_mo
 import 'package:urbantutorsapp/models/profile_modals/tutor_profile_request_modal.dart';
 import 'package:urbantutorsapp/models/profile_modals/tutor_response_modal.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_modal.dart';
-import 'package:urbantutorsapp/screens/student/student_dashboard.dart';
 import 'package:urbantutorsapp/services/profile_update_service.dart';
 import 'package:urbantutorsapp/utils/home_router.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
@@ -78,7 +77,7 @@ class ProfileUpdateController extends GetxController {
       } else {
         final leadStatus = response.data!.leadStatus;
         await StorageService.saveUserLeadStatus(leadStatus.toString());
-        final actualStatus = response.data!.profile_status ?? 0;
+        final actualStatus = response.data!.profileStatus ?? 0;
         await StorageService.saveIsProfileStatus(actualStatus);
 
         var studentData = response.data!;
@@ -128,19 +127,6 @@ class ProfileUpdateController extends GetxController {
 
   void setAdminProfile(AdminProfileData? p) {
     adminProfileData.value = p;
-  }
-
-  bool _hasSubjects(dynamic list) {
-    if (list is! Iterable) return false;
-    return list.any((item) {
-      if (item is TeachingDetails) return item.subjectId != null && item.subjectId! > 0;
-      if (item is Map) {
-        final s = item['subject_id'] ?? item['subjectId'];
-        final sId = s is int ? s : int.tryParse(s?.toString() ?? '');
-        return sId != null && sId > 0;
-      }
-      return false;
-    });
   }
 
   Future<void> fetchProfileForTutor() async {
@@ -343,7 +329,7 @@ class ProfileUpdateController extends GetxController {
     }
   }
 
-  Future<bool> updateTutorProfile(updateData) async {
+  Future<bool> updateTutorProfile(dynamic updateData) async {
     isLoading.value = true;
     try {
       final response =
@@ -735,7 +721,7 @@ class ProfileUpdateController extends GetxController {
           await _profileUpdateService.updateProfileForStudent(updateData);
       if (!response.success) return _failed(response.message);
       await fetchProfileForStudent();
-      final status = studentprofileData.value?.profile_status ?? 1;
+      final status = studentprofileData.value?.profileStatus ?? 1;
       await StorageService.saveIsProfileStatus(status);
       Get.offAll(() => homeScreenFor(Roles.student, status));
       Get.snackbar(
@@ -793,7 +779,7 @@ class ProfileUpdateController extends GetxController {
             final updated = studentprofileData.value!.copyWith(
               studentName: (newName != null && newName.isNotEmpty) ? newName : studentprofileData.value!.studentName,
               mobile: (newMobile != null && newMobile.isNotEmpty) ? newMobile : studentprofileData.value!.mobile,
-              profile_picture: (newPic != null && newPic.isNotEmpty) ? newPic : studentprofileData.value!.profile_picture,
+              profilePicture: (newPic != null && newPic.isNotEmpty) ? newPic : studentprofileData.value!.profilePicture,
               location: newLoc ?? studentprofileData.value!.location,
               boardId: newBoardId ?? studentprofileData.value!.boardId,
               courseId: newCourseId ?? studentprofileData.value!.courseId,

@@ -1,12 +1,12 @@
 import 'package:urbantutorsapp/models/lead__model.dart';
-import 'package:urbantutorsapp/services/ApiService.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
 import 'package:urbantutorsapp/utils/api_constants.dart';
 import 'package:urbantutorsapp/utils/app_log.dart';
 
 class LeadService {
   Future<StudentLeadResponse> getLeads() async {
     try {
-      final response = await ApiService.post(ApiConstants.LEAD_SERVICE_URL, null);
+      final response = await ApiService.post(ApiConstants.leadServiceUrl, null);
       AppLog.s('Leads fetched successfully', name: 'LEAD');
       return StudentLeadResponse.fromJson(response.data);
     } catch (e, st) {

@@ -15,7 +15,7 @@ class LeadCreateRequest {
   final String pincode;
     final String latitude;
       final String longitude;
-        final String place_id;
+        final String placeId;
 
       final String? coins;
       final String? remark;
@@ -37,7 +37,7 @@ class LeadCreateRequest {
     required this.supportAgent,
     required this.pincode,
   
-    required this.place_id,
+    required this.placeId,
     required this.latitude,
     required this.longitude, 
      this.coins, 
@@ -61,7 +61,7 @@ class LeadCreateRequest {
       'tutor_gender': tutorGender,
       'max_hits': maxHits,
       'support_agent': supportAgent,
-      'place_id':place_id,
+      'place_id':placeId,
       'latitude':latitude,
       'longitude':longitude,
       'pincode': pincode,

@@ -1,9 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:urbantutorsapp/services/api_exception.dart';
 import 'package:http/http.dart' as http;
-import 'package:urbantutorsapp/models/notes_models.dart.dart';
+import 'package:urbantutorsapp/models/notes_models.dart';
 import 'package:urbantutorsapp/utils/api_config.dart';
 import 'package:urbantutorsapp/utils/app_logger.dart';
 
@@ -203,7 +204,7 @@ class LeadMetaService {
       },
       body: {'board_id': boardId.toString()},
     );
-    print("[API] POST ${res.body}");
+    debugPrint("[API] POST ${res.body}");
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final body = _decodeJson(res.body);
       final list = body['data'] ?? [];
@@ -263,7 +264,7 @@ class LeadMetaService {
               }
             }
           } catch (e) {
-            print('[API] leadgetsubjects error for board $boardId, class $classId: $e');
+            debugPrint('[API] leadgetsubjects error for board $boardId, class $classId: $e');
           }
         }());
       }
@@ -283,7 +284,7 @@ class LeadMetaService {
       },
       body: {'board_id': boardId.toString(), 'class_id': classId.toString()},
     );
-    print("[API] POST ${res.body}");
+    debugPrint("[API] POST ${res.body}");
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final body = _decodeJson(res.body);
       final list = body['data'] ?? [];
@@ -307,7 +308,7 @@ class LeadMetaService {
         'type': type,
       },
     );
-    print("[API] POST ${res.body}");
+    debugPrint("[API] POST ${res.body}");
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final body = _decodeJson(res.body);
       final list = body['data'] ?? [];
@@ -333,7 +334,7 @@ class LeadMetaService {
         'type': type,
       },
     );
-    print("[API] POST ${res.body}");
+    debugPrint("[API] POST ${res.body}");
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final body = _decodeJson(res.body);
       final data = body['data'] ?? {};

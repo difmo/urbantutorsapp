@@ -161,7 +161,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   CustomInputField(
                     controller: _phoneController,
                     label: 'Mobile Number',
-                    icon: FontAwesomeIcons.mobileAlt.data,
+                    icon: FontAwesomeIcons.mobileScreenButton.data,
                     keyboardType: TextInputType.phone,
                     maxLength: 10,
                     labelStyle: const TextStyle(color: Color(0xFF9B9B9B)),
@@ -247,11 +247,6 @@ class _Header extends StatelessWidget {
   final String initial;
   final String greeting;
   final String name;
-  String _capFirst(String s) {
-    final t = s.trim();
-    if (t.isEmpty) return '';
-    return t[0].toUpperCase() + t.substring(1);
-  }
 
   @override
   Widget build(BuildContext context) {

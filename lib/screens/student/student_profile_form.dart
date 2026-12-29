@@ -83,7 +83,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
   @override
   void initState() {
     super.initState();
-    print("dinesh");
+    debugPrint("dinesh");
     _workers.add(ever(profileUpdateController.studentprofileData, (student) {
       AppLog.i('[UI] studentprofileData changed');
       if (student != null) {
@@ -256,8 +256,6 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final boards =
-        _masterDataController.masterData.value?.data.boardLead ?? [];
 
     return Scaffold(
       appBar: AppBar(
@@ -454,7 +452,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
                       items: boards
                           .map((b) => DropdownMenuItem<int>(
                                 value: b.boardId,
-                                child: Text(b.boardLabel.toString() ?? ''),
+                                child: Text(b.boardLabel.toString()),
                               ))
                           .toList(),
                       onChanged: (val) {

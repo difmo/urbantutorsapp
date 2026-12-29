@@ -1,21 +1,21 @@
 class NotesClass {
-  final int board_id;
-  final int class_id;
-  final String ClassName;
+  final int boardId;
+  final int classId;
+  final String className;
   final String type;
   NotesClass({
-    required this.board_id,
-    required this.class_id,
-    required this.ClassName,
+    required this.boardId,
+    required this.classId,
+    required this.className,
     required this.type,
   });
 
   factory NotesClass.fromJson(Map<String, dynamic> j) {
     int id(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
     return NotesClass(
-      board_id: id(j['board_id'] ?? j['boardId']),
-      class_id: id(j['class_id'] ?? j['classId'] ?? j['id']),
-      ClassName: (j['ClassName'] ?? j['class_name'] ?? j['className'] ?? j['name'] ?? '').toString(),
+      boardId: id(j['board_id'] ?? j['boardId']),
+      classId: id(j['class_id'] ?? j['classId'] ?? j['id']),
+      className: (j['ClassName'] ?? j['class_name'] ?? j['className'] ?? j['name'] ?? '').toString(),
       type: (j['type'] ?? '').toString(),
     );
   }
