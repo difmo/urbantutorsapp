@@ -145,11 +145,21 @@ class ApiService {
         statusCode: 401,
         error: body,
       );
-      await Session.expire();
+      await Session.expire(token: validToken!);
       throw ApiException(
         msg,
         statusCode: status,
       );
+    }
+
+    // The token is still accepted but its account has been deleted.
+    if (hasToken &&
+        resolvedPath.endsWith('user_profile') &&
+        _isAccountGone(body)) {
+      const msg = 'Your account is no longer active. '
+          'Please contact support if you think this is a mistake.';
+      await Session.expire(token: validToken!, message: msg);
+      throw ApiException(msg, statusCode: status);
     }
 
     // Anything that is not JSON (e.g. an HTML 404 page) can't be parsed by
@@ -172,6 +182,16 @@ class ApiService {
     }
 
     return res;
+  }
+
+  /// Whether a failed profile request says the user itself is gone. Must not
+  /// match "... Profile Not Found", which is sent for new users.
+  static bool _isAccountGone(dynamic body) {
+    if (body is! Map || body['success'] == true) return false;
+    return RegExp(
+      r"\b(user|account)\s+(data\s+)?((is|was|has been)\s+)?(not found|deleted|does(n't| not) exist)",
+      caseSensitive: false,
+    ).hasMatch('${body['message'] ?? ''}');
   }
 
   static String? _serverMessage(dynamic body) {

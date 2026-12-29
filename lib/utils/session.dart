@@ -17,6 +17,8 @@ import 'package:urbantutorsapp/screens/controllers/lead_meta_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
 import 'package:urbantutorsapp/screens/welcome/welcome_screen.dart';
+import 'package:urbantutorsapp/services/api_service.dart';
+import 'package:urbantutorsapp/utils/api_config.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 
 /// Owns the logged-in session: app-wide controllers, logout and expiry.
@@ -67,9 +69,34 @@ class Session {
   static Future<void> logout({String message = 'Logged out successfully'}) =>
       _end(message);
 
-  /// Called by the network layer when the server rejects the token.
-  static Future<void> expire() =>
-      _end('Your session has expired. Please log in again.');
+  /// Called by the network layer when the server rejects [token]. Ignored if
+  /// that login has already ended, so a late reply can't log out the next user.
+  static Future<void> expire({
+    required String token,
+    String message = 'Your session has expired. Please log in again.',
+  }) async {
+    if ((await StorageService.getToken())?.trim() != token) return;
+    await _end(message);
+  }
+
+  static bool _checking = false;
+
+  /// Asks the server whether the login is still valid. If the account was
+  /// deleted the network layer ends the session; any other failure (offline,
+  /// server error) leaves the user logged in.
+  static Future<void> check() async {
+    if (_checking || _ending) return;
+    _checking = true;
+    try {
+      final token = await StorageService.getToken();
+      if (token == null || token.trim().isEmpty) return;
+      await ApiService.post(ApiConfig.userProfile, null);
+    } catch (e) {
+      debugPrint('Session check: $e');
+    } finally {
+      _checking = false;
+    }
+  }
 
   static Future<void> _end(String message) async {
     if (_ending) return;

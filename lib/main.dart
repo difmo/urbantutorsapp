@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/screens/splash_screen.dart';
 import 'package:urbantutorsapp/utils/session.dart';
+import 'package:urbantutorsapp/widgets/session_watcher.dart';
 
 import 'theme/app_theme.dart';
 
@@ -37,6 +38,7 @@ class UrbanTutorsProApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Urban Tutors Pro',
       theme: AppTheme.lightTheme,
+      builder: (_, child) => SessionWatcher(child: child!),
       home: SplashScreen(),
     );
   }
