@@ -61,6 +61,43 @@ void main() {
     }, () => client);
   });
 
+  testWidgets('when the server search fails, the phone lookup is used',
+      (tester) async {
+    final client = MockClient((_) async => http.Response(
+        '{"success":false,"message":"Google API error or no results found"}',
+        400));
+    final text = TextEditingController();
+    addTearDown(text.dispose);
+
+    await http.runWithClient(() async {
+      final location = LocationController(
+          deviceSearch: (q) async =>
+              q == 'Lucknow' ? ['Lucknow, Uttar Pradesh'] : throw 'none');
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: LocalityField(
+            controller: text,
+            location: location,
+            decoration: (suffix) => InputDecoration(suffixIcon: suffix),
+          ),
+        ),
+      ));
+      await tester.enterText(find.byType(TextField), 'Lucckknow');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('type your area yourself'), findsOneWidget);
+      expect(text.text, 'Lucckknow', reason: 'typed text is kept');
+
+      await tester.enterText(find.byType(TextField), 'Lucknow');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('type your area yourself'), findsNothing);
+      await tester.tap(find.text('Lucknow, Uttar Pradesh'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(text.text, 'Lucknow, Uttar Pradesh');
+    }, () => client);
+  });
+
   testWidgets('a support query opens an email with the text', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final urls = <String>[];

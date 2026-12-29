@@ -38,6 +38,14 @@ class _LocalityFieldState extends State<LocalityField> {
   String _label(String s) => widget.format?.call(s) ?? s;
 
   @override
+  void initState() {
+    super.initState();
+    // The controller is shared: drop another screen's leftover message.
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => widget.location.error.value = '');
+  }
+
+  @override
   void dispose() {
     _focus.dispose();
     super.dispose();
@@ -57,22 +65,28 @@ class _LocalityFieldState extends State<LocalityField> {
         onSelected: (s) => _picked = _label(s),
         fieldViewBuilder: (_, ctrl, focus, onSubmitted) => Obx(() {
           final searching = widget.location.isSearching.value;
+          final note = widget.location.error.value;
           return TextFormField(
             controller: ctrl,
             focusNode: focus,
             textCapitalization: TextCapitalization.words,
-            decoration: widget.decoration(
-              searching
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : widget.icon,
-            ),
+            decoration: widget
+                .decoration(
+                  searching
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : widget.icon,
+                )
+                .copyWith(
+                  helperText: note.isEmpty ? null : note,
+                  helperMaxLines: 2,
+                ),
             validator: widget.validator,
             onFieldSubmitted: (_) => onSubmitted(),
           );
