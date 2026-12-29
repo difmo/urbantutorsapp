@@ -12,6 +12,7 @@ import 'package:urbantutorsapp/utils/session.dart';
 import 'package:urbantutorsapp/services/push_token_service.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 import '../../theme/theme_constants.dart';
+import 'new_user_sheet.dart';
 
 class OTPScreen extends StatefulWidget {
   final String phone;
@@ -37,6 +38,10 @@ class _OTPScreenState extends State<OTPScreen> {
   String otp = '';
   bool isResending = false;
   bool isVerifying = false;
+
+  /// Empty when logging in; filled in if the number turns out to be new.
+  /// Never taken from storage: that may be a previous user's name.
+  late String _name = widget.name.trim();
   final TextEditingController _otpController = TextEditingController();
   final AuthController auth = Get.find<AuthController>();
   
@@ -57,23 +62,33 @@ class _OTPScreenState extends State<OTPScreen> {
     FocusScope.of(context).unfocus();
     setState(() => isVerifying = true);
     try {
-      final storedName = await StorageService.getUserName();
-      final hasStored = storedName != null &&
-          storedName.trim().isNotEmpty &&
-          storedName.trim().toLowerCase() != 'user' &&
-          storedName.trim().toLowerCase() != 'urban user';
-
-      final name = widget.name.trim().isNotEmpty
-          ? widget.name.trim()
-          : (hasStored ? storedName.trim() : '');
       final firebaseToken = await PushTokenService.getToken();
+      Future<LoginResponse> verify() => auth.verifyOtp(widget.phone, otp.trim(),
+          _name, widget.roleId.toString(), firebaseToken);
 
-      // Send the OTP entered manually by the user
-      final otpToSend = otp.trim();
-
-      final LoginResponse loginResponse = await auth.verifyOtp(
-          widget.phone, otpToSend, name, widget.roleId.toString(), firebaseToken);
+      LoginResponse loginResponse = await verify();
       if (!mounted) return;
+
+      if (loginResponse.needsName) {
+        final choice = await showNewUserSheet(context,
+            phone: widget.phone, role: widget.role);
+        if (!mounted || choice == null) return;
+        final name = choice.name;
+        if (name == null) {
+          Navigator.pop(context); // back to the number
+          return;
+        }
+        _name = name;
+        loginResponse = await verify();
+        if (!mounted) return;
+        if (!loginResponse.success && !loginResponse.connectionFailed) {
+          // The first attempt may have used up the code, so send a fresh one.
+          await _sendNewCode(
+              'Almost done! Enter the new code we just sent to finish creating '
+              'your account.');
+          return;
+        }
+      }
 
       // Check if the response is successful and data is not null
       if (loginResponse.success && loginResponse.data != null) {
@@ -125,19 +140,20 @@ class _OTPScreenState extends State<OTPScreen> {
     }
   }
 
-  Future<void> _resendCode() async {
+  Future<void> _resendCode() => _sendNewCode('OTP resent');
+
+  Future<void> _sendNewCode(String message) async {
     if (isResending) return;
     setState(() => isResending = true);
-    final sent = widget.name.isNotEmpty
-        ? await auth.sendOtp(widget.phone,
-            name: widget.name, roleId: widget.roleId)
-        : await auth.sendOtpForLogin(widget.phone, roleId: widget.roleId);
+    final sent =
+        await auth.sendOtp(widget.phone, name: _name, roleId: widget.roleId);
     if (!mounted) return;
     setState(() => isResending = false);
     if (sent) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('OTP resent')),
-      );
+      _otpController.clear();
+      setState(() => otp = '');
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -187,6 +203,7 @@ class _OTPScreenState extends State<OTPScreen> {
                   child: PinCodeTextField(
                     appContext: context,
                     controller: _otpController,
+                    autoDisposeControllers: false, // disposed by this screen
                     length: 6,
                     keyboardType: TextInputType.number,
                     animationType: AnimationType.fade,

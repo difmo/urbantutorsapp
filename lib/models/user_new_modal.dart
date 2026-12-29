@@ -3,15 +3,34 @@ class LoginResponse {
   final String message;
   final LoginData? data;
 
+  /// The OTP was accepted but the number has no account, and the server can't
+  /// create one without a name.
+  final bool needsName;
+
+  /// The request got no usable answer, so the OTP was not judged.
+  final bool connectionFailed;
+
   LoginResponse({
     required this.success,
     required this.message,
     this.data,
+    this.needsName = false,
+    this.connectionFailed = false,
   });
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) {
     LoginData? loginData;
     String message = (json['message'] ?? 'Unknown error').toString();
+
+    // For an unregistered number the server answers with the raw database error
+    // "Column 'name' cannot be null" in data.error.
+    final data = json['data'];
+    final serverError = data is Map ? '${data['error'] ?? ''}' : '';
+    final needsName = json['success'] != true &&
+        serverError.contains("Column 'name' cannot be null");
+    if (message == 'An error occurred.') {
+      message = 'Something went wrong on our side. Please try again.';
+    }
 
     try {
       if (json['data'] != null && json['data'] is Map) {
@@ -33,6 +52,7 @@ class LoginResponse {
       success: json['success'] == true,
       message: message,
       data: loginData,
+      needsName: needsName,
     );
   }
 

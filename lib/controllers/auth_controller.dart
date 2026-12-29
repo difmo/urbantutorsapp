@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/models/user_new_modal.dart';
+import 'package:urbantutorsapp/services/api_exception.dart';
 import 'package:urbantutorsapp/services/auth_service.dart';
 import 'package:urbantutorsapp/utils/session.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
@@ -62,6 +63,7 @@ class AuthController extends GetxController {
       final otpToSend = otp.trim();
 
       LoginResponse? res;
+      String? connectionError;
       try {
         res = await _authService.verifyOtp(
           mobile: mobile,
@@ -70,6 +72,8 @@ class AuthController extends GetxController {
           roleId: roleId,
           firebaseToken: fbToken,
         );
+      } on ApiException catch (e) {
+        connectionError = e.message;
       } catch (e) {
         debugPrint("verifyOtp backend error: $e");
       }
@@ -129,7 +133,9 @@ class AuthController extends GetxController {
       return res ??
           LoginResponse(
             success: false,
-            message: 'OTP verification failed. Please check the code and try again.',
+            message: connectionError ??
+                'OTP verification failed. Please check the code and try again.',
+            connectionFailed: connectionError != null,
           );
     } finally {
       isLoading.value = false;
