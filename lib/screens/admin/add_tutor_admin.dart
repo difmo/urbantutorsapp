@@ -154,79 +154,41 @@ class _TransactionAdmin extends State<AddTutorAdmin> {
         ],
       ),
       body: SafeArea(
-        child: Container(
-          padding: EdgeInsets.all(16),
-          child: Column(
-            children: [
-              SizedBox(
-                height: 100,
-              ),
-              Image(
-                image: AssetImage('assets/icons/download.png'),
-                height: 176,
-                width: 176,
-              ),
-              Text(
-                "Kindly, Share this Link with your Tutors. So they can join this Group.",
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 24),
-              ),
-              SizedBox(
-                height: 32,
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 50, vertical: 16),
-                child: _drawerItem(
-                  Icons.share,
-                  'Share Your Link',
-                  onTap: _shareApp,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                const Image(
+                  image: AssetImage('assets/icons/download.png'),
+                  height: 176,
+                  width: 176,
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                const Text(
+                  'Invite your tutors',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Share this link with your tutors so they can join.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, color: Colors.black54),
+                ),
+                const SizedBox(height: 32),
+                ElevatedButton.icon(
+                  onPressed: _shareApp,
+                  icon: const Icon(Icons.share),
+                  label: const Text('Share your link'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-}
-
-Widget _drawerItem(
-  IconData icon,
-  String label, {
-  Color? color,
-  VoidCallback? onTap,
-}) {
-  return Center(
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: AppColors.primaryColor,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 32,
-              ),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 18,
-                  color: color ?? Colors.white,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              SizedBox(
-                width: 16,
-              ),
-              Icon(icon, color: color ?? Colors.white),
-            ],
-          )),
-    ),
-  );
 }
 
 void _shareApp() {

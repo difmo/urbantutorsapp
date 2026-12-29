@@ -55,12 +55,14 @@ abstract class _CreateLeadScreenSections extends _CreateLeadScreenBase {
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryColor,
-                fontSize: 16,
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primaryColor,
+                  fontSize: 16,
+                ),
               ),
             ),
           ],
@@ -68,88 +70,13 @@ abstract class _CreateLeadScreenSections extends _CreateLeadScreenBase {
       );
 
   Widget _localitySection() {
-    return Obx(() {
-      final isLoading = _loc.isSearching.value;
-      final opts = _loc.suggestions;
-
-      return Autocomplete<String>(
-        optionsBuilder: (TextEditingValue tev) {
-          final q = tev.text.trim();
-          if (q.isEmpty) return const Iterable<String>.empty();
-          return opts;
-        },
-        onSelected: (val) {
-          localityCtrl.text = val;
-          _loc.onQueryChanged('');
-        },
-        fieldViewBuilder: (context, textCtrl, focusNode, onFieldSubmitted) {
-          if (textCtrl.text != localityCtrl.text) {
-            textCtrl.text = localityCtrl.text;
-            textCtrl.selection = TextSelection.fromPosition(
-              TextPosition(offset: textCtrl.text.length),
-            );
-          }
-          textCtrl.addListener(() {
-            final q = textCtrl.text;
-            if (localityCtrl.text != q) {
-              localityCtrl.text = q;
-            }
-            _loc.onQueryChanged(q);
-          });
-
-          return TextFormField(
-            controller: textCtrl,
-            focusNode: focusNode,
-            textCapitalization: TextCapitalization.words,
-            decoration: _dec(
-              'Locality',
-              icon: Icons.map_outlined,
-              suffix: isLoading
-                  ? const Padding(
-                      padding: EdgeInsets.all(10),
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Required' : null,
-            onFieldSubmitted: (_) => onFieldSubmitted(),
-          );
-        },
-        optionsViewBuilder: (context, onSelected, options) {
-          final list = options.toList();
-          return Align(
-            alignment: Alignment.topLeft,
-            child: Material(
-              elevation: 4,
-              borderRadius: BorderRadius.circular(8),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: 280,
-                  maxWidth: MediaQuery.of(context).size.width - 32,
-                ),
-                child: ListView.separated(
-                  padding: EdgeInsets.zero,
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (_, i) => ListTile(
-                    dense: true,
-                    title: Text(list[i]),
-                    onTap: () => onSelected(list[i]),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      );
-    });
+    return LocalityField(
+      controller: localityCtrl,
+      location: _loc,
+      decoration: (suffix) =>
+          _dec('Locality', icon: Icons.map_outlined, suffix: suffix),
+      validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+    );
   }
 
   Widget _classDropdown() {

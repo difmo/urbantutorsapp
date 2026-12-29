@@ -243,12 +243,6 @@ void main() {
     });
     ApiService.dio.httpClientAdapter = api;
 
-    // Known and unrelated: the Locality box sets its text during build.
-    final report = FlutterError.onError!;
-    FlutterError.onError = (d) {
-      if (!d.toString().contains('called during build')) report(d);
-    };
-
     await http.runWithClient(() async {
       await StorageService.saveUserId(7);
       await StorageService.saveToken('test-token');
@@ -272,7 +266,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
     }, _server);
-    FlutterError.onError = report;
 
     expect(api.update, isNotNull);
     expect(_triples(api.update!['teaching_details'] as List),

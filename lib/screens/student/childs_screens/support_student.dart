@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/widgets/support_body.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/pay_course_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
@@ -147,7 +148,7 @@ class _NotificationStudentState extends State<SupportStudent> {
           );
         }),
       ),
-      body: Container(),
+      body: const SafeArea(child: SupportBody(faqs: SupportBody.student)),
     );
   }
 }

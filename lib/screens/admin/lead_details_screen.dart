@@ -660,10 +660,13 @@ class _LeadCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Text(
-                lead.createdAt != null ? _fmtDate(lead.createdAt!) : '',
-                style: const TextStyle(color: Colors.grey),
-              ),
+              Flexible(
+                  child: Text(
+                  lead.createdAt != null ? _fmtDate(lead.createdAt!) : '',
+                overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.grey),
+ ),
+ ),
             ],
           ),
           const SizedBox(height: 6),

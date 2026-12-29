@@ -213,80 +213,16 @@ abstract class _StudentProfileScreenSections extends _StudentProfileScreenBase {
     return _sectionCard(
       title: 'Location:',
       children: [
-        RawAutocomplete<String>(
-          focusNode: _localityFocusNode,
-          textEditingController: _localityCtrl,
-          optionsBuilder: (TextEditingValue tev) {
-            final q = tev.text.trim();
-            if (q.isEmpty) {
-              return const Iterable<String>.empty();
-            }
-            return _loc.suggestions;
-          },
-          onSelected: (val) {
-            _localityCtrl.text = val;
-            _loc.onQueryChanged('');
-          },
-          fieldViewBuilder: (context, textCtrl, focusNode, onFieldSubmitted) {
-            return TextFormField(
-              controller: textCtrl,
-              focusNode: focusNode,
-              textCapitalization: TextCapitalization.words,
-              onChanged: (val) {
-                _loc.onQueryChanged(val);
-              },
-              decoration: _dec(
-                'Locality',
-                icon: Icons.location_on_outlined,
-                suffixIcon: Obx(() => _loc.isSearching.value
-                    ? const Padding(
-                        padding: EdgeInsets.all(10),
-                        child: SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : const SizedBox.shrink()),
-              ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Please enter locality'
-                  : null,
-              onFieldSubmitted: (_) => onFieldSubmitted(),
-            );
-          },
-          optionsViewBuilder: (context, onSelected, options) {
-            return Align(
-              alignment: Alignment.topLeft,
-              child: Material(
-                elevation: 4,
-                borderRadius: BorderRadius.circular(8),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: 280,
-                    maxWidth: MediaQuery.of(context).size.width - 32,
-                  ),
-                  child: Obx(() {
-                    final list = _loc.suggestions.toList();
-                    return ListView.separated(
-                      padding: EdgeInsets.zero,
-                      shrinkWrap: true,
-                      itemCount: list.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) {
-                        final item = list[i];
-                        return ListTile(
-                          dense: true,
-                          title: Text(item),
-                          onTap: () => onSelected(item),
-                        );
-                      },
-                    );
-                  }),
-                ),
-              ),
-            );
-          },
+        LocalityField(
+          controller: _localityCtrl,
+          location: _loc,
+          decoration: (suffix) => _dec(
+            'Locality',
+            icon: Icons.location_on_outlined,
+            suffixIcon: suffix,
+          ),
+          validator: (v) =>
+              (v == null || v.trim().isEmpty) ? 'Please enter locality' : null,
         ),
       ],
     );

@@ -25,12 +25,14 @@ class _SectionHeader extends StatelessWidget {
           child: Icon(icon, color: primary, size: 20),
         ),
         const SizedBox(width: 12),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Colors.grey.shade800,
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade800,
+            ),
           ),
         ),
       ],
@@ -67,14 +69,15 @@ class _MultiSelectTile extends StatelessWidget {
               children: [
                 Icon(icon, color: primary, size: 20),
                 const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 if (selectedNames.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(

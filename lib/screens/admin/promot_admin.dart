@@ -228,10 +228,13 @@ class _PromotAdminState extends State<PromotAdmin> {
                                     BorderRadius.all(Radius.circular(15))),
                             child: SizedBox(),
                           ),
-                          Text("Lead No: ${lead.id}",
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 16)),
-                          const SizedBox(height: 12),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text("Lead No: ${lead.id}",
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16)),
+                          ),
                           IconButton(
                             icon: const FaIcon(
                               FontAwesomeIcons.facebook,

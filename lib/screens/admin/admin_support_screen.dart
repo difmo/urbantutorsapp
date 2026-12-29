@@ -1,9 +1,9 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:urbantutorsapp/utils/support_contact.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/widgets/support_body.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
@@ -56,8 +56,8 @@ class _NotificationStudentState extends State<AdminSupportScreen> {
       if (_master.masterData.value == null) {
         await _master.fetchMasterData();
       }
-      if (_p.studentprofileData.value == null && !_p.isLoading.value) {
-        await _p.fetchProfileForStudent();
+      if (_p.adminProfileData.value == null && !_p.isLoading.value) {
+        await _p.fetchProfileForAdmin();
       }
     });
   }
@@ -105,11 +105,11 @@ class _NotificationStudentState extends State<AdminSupportScreen> {
             final balanceNum = _toNum(wallet?.available);
             final balanceText = balanceNum.toStringAsFixed(0);
 
-            final prof = _p.studentprofileData.value;
+            final prof = _p.adminProfileData.value;
             final name =
-                prof?.studentName?.trim() ?? prof?.studentName?.trim() ?? '';
+                (prof?.tutorburoName ?? prof?.fullName)?.trim() ?? '';
             final displayName =
-                name.isEmpty ? 'Student' : name.split(RegExp(r'\s+')).first;
+                name.isEmpty ? 'Bureau' : name.split(RegExp(r'\s+')).first;
 
             if (loadingCoins && wallet == null && prof == null) {
               return const SizedBox(
@@ -149,162 +149,14 @@ class _NotificationStudentState extends State<AdminSupportScreen> {
             ),
           ],
         ),
-        body: Scaffold(
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              const Text(
-                "We're here to help !",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                "Connect with us through the options below:",
-                style: TextStyle(color: Colors.black54),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: _contactOption(
-                      icon: Icons.chat,
-                      title: "Live Chat",
-                      subtitle: "Get Instant Support",
-                      onTap: () {
-                        // TODO: open your in-app chat screen
-                      },
-                      color: primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _contactOption(
-                      icon: Icons.email_outlined,
-                      title: "Email Us",
-                      subtitle: "support@urbantutors.pro",
-                      onTap: () => SupportContact.compose(subject: 'Support request'),
-                      color: Colors.green,
-                    ),
-                  ),
-                ],
-              ),
-
-              // _contactOption(
-              //   icon: Icons.phone,
-              //   title: "Call Us",
-              //   subtitle: "+91 95826 99555",
-              //   onTap: () {},
-              //   color: Colors.green,
-              // ),
-
-              const SizedBox(height: 30),
-              const Divider(),
-              const SizedBox(height: 10),
-
-              // FAQ Section
-              const Text(
-                "Frequently Asked Questions",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              _faqItem("How can I upgrade my plan ?"),
-              _faqItem("Where can I access my courses ?"),
-              _faqItem("How do I connect with a private tutor ?"),
-              _faqItem("What payment methods are accepted ?"),
-
-              const SizedBox(height: 30),
-              const Divider(),
-              const SizedBox(height: 10),
-
-              // Submit a Query
-              const Text(
-                "Submit Your Queries Here",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                maxLines: 4,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  hintText: "Type your issue or question here...",
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primary,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
-                ),
-                child: const Text("Submit", style: TextStyle(fontSize: 16)),
-              ),
-            ],
-          ),
-        ),
+        body: const SafeArea(child: SupportBody(faqs: SupportBody.bureau)),
       ),
     );
   }
 
-  Widget _contactOption({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-    required Color color,
-  }) {
-    return Card(
-      elevation: 0.5,
-      margin: EdgeInsets.symmetric(vertical: 6),
-      child: Container(
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.all(Radius.circular(8)),
-            gradient: LinearGradient(
-              colors: [AppColors.accentColor.withValues(alpha: .18), Colors.white],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(width: 1, color: AppColors.primaryColor)),
-        padding: const EdgeInsets.all(2),
-        child: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Column(
-            children: [
-              CircleAvatar(
-                backgroundColor: color.withValues(alpha: 0.1),
-                child: Icon(icon, color: color),
-              ),
-              Text(title,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 12)),
-              Text(subtitle,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 12)),
-              SizedBox(
-                height: 8,
-              )
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
-  Widget _faqItem(String question) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.help_outline, color: Colors.blueGrey),
-      title: Text(question),
-      onTap: () {},
-    );
-  }
+
+
 }
 
 class _Header extends StatelessWidget {

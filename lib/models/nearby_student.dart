@@ -20,11 +20,12 @@ class NearbyStudent {
   factory NearbyStudent.fromJson(Map<String, dynamic> j) {
     num n(dynamic v) => v is num ? v : (num.tryParse('$v') ?? 0);
     String s(dynamic v) => (v ?? '').toString();
+    String first(dynamic a, dynamic b) => s(a).isNotEmpty ? s(a) : s(b);
 
     return NearbyStudent(
       id: n(j['id']).toInt(),
-      name: s(j['name'].toString().isNotEmpty ? j['name'] : j['student_name']),
-      mobile: s(j['mobile'].toString().isNotEmpty ? j['mobile'] : j['user_mobile']),
+      name: first(j['name'], j['student_name']),
+      mobile: first(j['mobile'], j['user_mobile']),
       subject: s(j['subject'] ?? j['course'] ?? j['class'] ?? ''),
       distanceKm: n(j['distance'] ?? j['distance_km']).toDouble(),
       latitude: n(j['latitude']).toDouble(),

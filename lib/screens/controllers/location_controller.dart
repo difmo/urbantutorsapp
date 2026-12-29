@@ -16,23 +16,25 @@ class LocationController extends GetxController {
   final placeId = ''.obs;
   final address = ''.obs;
 
-  Worker? _debounce;
+  int _request = 0;
 
-  @override
-  void onInit() {
-    super.onInit();
-    _debounce = debounce<String>(keyword, (q) async {
-      await _search(q);
-    }, time: const Duration(milliseconds: 400));
-  }
-
-  void onQueryChanged(String q) => keyword.value = q.trim();
-
-  Future<void> _search(String q) async {
+  /// Suggestions for [text], searched once the user pauses typing. Returns
+  /// nothing if they typed something else in the meantime.
+  Future<List<String>> suggestionsFor(String text) async {
+    final request = ++_request;
+    final q = text.trim();
+    keyword.value = q;
     if (q.isEmpty) {
       suggestions.clear();
-      return;
+      return const [];
     }
+    await Future.delayed(const Duration(milliseconds: 400));
+    if (request != _request) return const [];
+    await _search(q);
+    return request == _request ? suggestions.toList() : const [];
+  }
+
+  Future<void> _search(String q) async {
     isSearching.value = true;
     error.value = '';
     try {
@@ -41,16 +43,11 @@ class LocationController extends GetxController {
       suggestions.assignAll(list);
       AppLog.i('[LOC] results=${list.length}');
     } catch (e, st) {
+      suggestions.clear();
       error.value = e.toString();
       AppLog.e('[LOC] search error', error: e, st: st);
     } finally {
       isSearching.value = false;
     }
-  }
-
-  @override
-  void onClose() {
-    _debounce?.dispose();
-    super.onClose();
   }
 }

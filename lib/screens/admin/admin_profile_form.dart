@@ -1,3 +1,4 @@
+import 'package:urbantutorsapp/widgets/locality_field.dart';
 import 'package:urbantutorsapp/utils/email_utils.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -475,92 +476,17 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
                   ),
                   const SizedBox(height: 16),
                   // Locality (Autocomplete fed by server suggestions)
-                  Obx(() {
-                    final loading = _locationController.isSearching.value;
-                    final opts =
-                        _locationController.suggestions; // RxList<String>
-
-                    return Autocomplete<String>(
-                      optionsBuilder: (TextEditingValue tev) {
-                        final q = tev.text.trim();
-                        if (q.isEmpty) return const Iterable<String>.empty();
-                        return opts; // controller already filtered
-                      },
-                      onSelected: (val) {
-                        AppLog.i('[UI] Locality selected → $val');
-                        localityController.text = _capitalizeEach(val);
-                        _locationController.onQueryChanged('');
-                      },
-                      fieldViewBuilder:
-                          (context, textCtrl, focusNode, onFieldSubmitted) {
-                        if (textCtrl.text != localityController.text) {
-                          textCtrl.text = localityController.text;
-                          textCtrl.selection = TextSelection.fromPosition(
-                            TextPosition(offset: textCtrl.text.length),
-                          );
-                        }
-                        textCtrl.addListener(() {
-                          final q = textCtrl.text;
-                          if (localityController.text != q) {
-                            localityController.text = q;
-                          }
-                          _locationController.onQueryChanged(q);
-                        });
-
-                        return TextField(
-                          controller: textCtrl,
-                          focusNode: focusNode,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: InputDecoration(
-                            labelText: 'Locality',
-                            hintText: 'Type city/area (e.g., lko)…',
-                            suffixIcon: loading
-                                ? const Padding(
-                                    padding: EdgeInsets.all(10),
-                                    child: SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2)),
-                                  )
-                                : const Icon(Icons.location_on_outlined),
-                          ),
-                          onSubmitted: (_) => onFieldSubmitted(),
-                        );
-                      },
-                      optionsViewBuilder: (context, onSelected, options) {
-                        final list = options.toList();
-                        return Align(
-                          alignment: Alignment.topLeft,
-                          child: Material(
-                            elevation: 4,
-                            borderRadius: BorderRadius.circular(8),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight: 280,
-                                maxWidth:
-                                    MediaQuery.of(context).size.width - 32,
-                              ),
-                              child: ListView.separated(
-                                padding: EdgeInsets.zero,
-                                itemCount: list.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (context, i) {
-                                  final item = list[i];
-                                  return ListTile(
-                                    dense: true,
-                                    title: Text(_capitalizeEach(item)),
-                                    onTap: () => onSelected(item),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  }),
+                  LocalityField(
+                    controller: localityController,
+                    location: _locationController,
+                    format: _capitalizeEach,
+                    icon: const Icon(Icons.location_on_outlined),
+                    decoration: (suffix) => InputDecoration(
+                      labelText: 'Locality',
+                      hintText: 'Type your city or area',
+                      suffixIcon: suffix,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: pinCodeController,
@@ -571,6 +497,7 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
                   const SizedBox(height: 16),
 
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: "State"),
                     initialValue: selectedState,
                     items: const [
@@ -612,6 +539,7 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
 
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: "ID Type"),
                     initialValue: selectedIdType,
                     items: const [

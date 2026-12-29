@@ -142,7 +142,7 @@ class _DashboardHomeTabState extends State<DashboardHomeTab>
                     children: [
                       const SizedBox(width: 12),
                       const Text(
-                        'Select Range:',
+                        'Range:',
                         style: TextStyle(
                             fontWeight: FontWeight.w600, fontSize: 16),
                       ),
@@ -206,7 +206,7 @@ class _DashboardHomeTabState extends State<DashboardHomeTab>
                     children: [
                       const SizedBox(width: 12),
                       const Text(
-                        'Select Range:',
+                        'Range:',
                         style: TextStyle(
                             fontWeight: FontWeight.w600, fontSize: 16),
                       ),
@@ -476,10 +476,11 @@ class _LeadCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Text(
-                  lead.createdAt != null ? _fmtDate(lead.createdAt!) : '',
-                  style: const TextStyle(color: Colors.grey),
-                ),
+ Flexible(child: Text(
+                    lead.createdAt != null ? _fmtDate(lead.createdAt!) : '',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.grey),
+),),
               ],
             ),
             const SizedBox(height: 6),

@@ -97,7 +97,7 @@ class _TutorCoinsScreenState extends State<TutorCoinsScreen> {
                   const Center(child: Text('No Coin Packs Available'))
                 else if (width < 700)
                   SizedBox(
-                    height: 130,
+                    height: 56 + MediaQuery.textScalerOf(context).scale(66),
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -126,7 +126,8 @@ class _TutorCoinsScreenState extends State<TutorCoinsScreen> {
                         crossAxisCount: cross,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 260 / 130,
+                        mainAxisExtent:
+                            56 + MediaQuery.textScalerOf(context).scale(66),
                       ),
                       itemBuilder: (_, i) {
                         final p = packs[i];
@@ -143,7 +144,8 @@ class _TutorCoinsScreenState extends State<TutorCoinsScreen> {
                 const SizedBox(height: 24),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: const [
                       Icon(Icons.check_circle, color: Colors.green, size: 20),
                       SizedBox(width: 6),
@@ -344,6 +346,8 @@ class _PackTile extends StatelessWidget {
                 ),
               Text(
                 '₹${pack.effectiveAmount.toStringAsFixed(2)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
@@ -353,6 +357,8 @@ class _PackTile extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 '${pack.coins} Coins',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,

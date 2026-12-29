@@ -30,8 +30,6 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
 
   final pinCodeController = TextEditingController();
 
-  final FocusNode _localityFocusNode = FocusNode();
-
   // Location data
   String? _latitude;
 
@@ -230,7 +228,6 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
     _nameCtrl.dispose();
     _mobileCtrl.dispose();
     _localityCtrl.dispose();
-    _localityFocusNode.dispose();
     super.dispose();
   }
 

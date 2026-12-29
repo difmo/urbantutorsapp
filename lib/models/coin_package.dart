@@ -24,19 +24,23 @@ class CoinPackage {
     required this.status,
   });
 
+  // The server sends some numbers as text.
+  static int _int(dynamic v) =>
+      v is num ? v.toInt() : (num.tryParse('$v')?.toInt() ?? 0);
+
   factory CoinPackage.fromJson(Map<String, dynamic> j) => CoinPackage(
-        id: j['id'] as int,
-        coins: j['coins'] as int,
+        id: _int(j['id']),
+        coins: _int(j['coins']),
         amount: (j['amount'] ?? '0').toString(),
         discountAmount: (j['DiscountAmount'] ?? '0').toString(),
         discountPercentage: j['DiscountPercentage'] == null
             ? null
-            : (j['DiscountPercentage'] as num).toInt(),
-        offers: (j['offers'] ?? 0) as int,
+            : _int(j['DiscountPercentage']),
+        offers: _int(j['offers']),
         startDate: j['start_date']?.toString(),
         endDate: j['EndDate']?.toString(),
         description: (j['description'] ?? '').toString(),
-        status: (j['status'] ?? 0) as int,
+        status: _int(j['status']),
       );
 
   double get baseAmount => double.tryParse(amount) ?? 0.0;

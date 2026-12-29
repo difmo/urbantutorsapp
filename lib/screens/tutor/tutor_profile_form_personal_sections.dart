@@ -347,111 +347,31 @@ abstract class _TutorProfileFormScreenPersonalSections
   }
 
   Widget _localityField(Color primary) {
-    return Obx(() {
-      final loading = _loc.isSearching.value;
-      final opts = _loc.suggestions;
-
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Autocomplete<String>(
-            optionsBuilder: (TextEditingValue tev) {
-              final q = tev.text.trim();
-              if (q.isEmpty) {
-                return const Iterable<String>.empty();
-              }
-              return opts;
-            },
-            onSelected: (val) {
-              AppLog.i('[UI] Locality selected → $val');
-              localityController.text = val;
-              _loc.onQueryChanged('');
-            },
-            fieldViewBuilder: (context, textCtrl, focusNode, onFieldSubmitted) {
-              if (textCtrl.text != localityController.text) {
-                textCtrl.text = localityController.text;
-                textCtrl.selection = TextSelection.fromPosition(
-                  TextPosition(offset: textCtrl.text.length),
-                );
-              }
-              textCtrl.addListener(() {
-                final q = textCtrl.text;
-                if (localityController.text != q) {
-                  localityController.text = q;
-                }
-                _loc.onQueryChanged(q);
-              });
-
-              return TextField(
-                controller: textCtrl,
-                focusNode: focusNode,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: 'Locality',
-                  hintText: 'Type city/area…',
-                  prefixIcon: const Icon(Icons.location_city),
-                  filled: true,
-                  fillColor: Colors.grey.shade50,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: primary, width: 2),
-                  ),
-                  suffixIcon: loading
-                      ? const Padding(
-                          padding: EdgeInsets.all(10),
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        )
-                      : const Icon(Icons.search),
-                ),
-                onSubmitted: (_) => onFieldSubmitted(),
-              );
-            },
-            optionsViewBuilder: (context, onSelected, options) {
-              final list = options.toList();
-              return Align(
-                alignment: Alignment.topLeft,
-                child: Material(
-                  elevation: 4,
-                  borderRadius: BorderRadius.circular(12),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: 280,
-                      maxWidth: MediaQuery.of(context).size.width - 40,
-                    ),
-                    child: ListView.separated(
-                      padding: EdgeInsets.zero,
-                      itemCount: list.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) {
-                        final item = list[i];
-                        return ListTile(
-                          dense: true,
-                          leading: const Icon(Icons.location_on, size: 20),
-                          title: Text(item),
-                          onTap: () => onSelected(item),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      );
-    });
+    return LocalityField(
+      controller: localityController,
+      location: _loc,
+      icon: const Icon(Icons.search),
+      decoration: (suffix) => InputDecoration(
+        labelText: 'Locality',
+        hintText: 'Type your city or area',
+        prefixIcon: const Icon(Icons.location_city),
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: primary, width: 2),
+        ),
+        suffixIcon: suffix,
+      ),
+    );
   }
 
   Widget _zipcodeRow(Color primary) {
@@ -529,6 +449,7 @@ abstract class _TutorProfileFormScreenPersonalSections
             ),
       ),
       child: DropdownButtonFormField<String>(
+        isExpanded: true,
         dropdownColor: Colors.white,
         decoration: InputDecoration(
           labelText: "ID Type",

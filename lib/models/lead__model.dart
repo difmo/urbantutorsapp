@@ -12,8 +12,9 @@ class StudentLeadResponse {
   factory StudentLeadResponse.fromJson(Map<String, dynamic> json) {
     return StudentLeadResponse(
       success: json['success'] ?? false,
-      data: (json['data'] as List<dynamic>)
-          .map((item) => StudentLead.fromJson(item))
+      data: (json['data'] is List ? json['data'] as List : const [])
+          .whereType<Map<String, dynamic>>()
+          .map(StudentLead.fromJson)
           .toList(),
       message: json['message'] ?? '',
     );

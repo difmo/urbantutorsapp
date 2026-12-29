@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:urbantutorsapp/widgets/locality_field.dart';
 import 'package:urbantutorsapp/models/profile_modals/student_profile_response_modal.dart';
 import 'package:urbantutorsapp/utils/geo_helper.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';

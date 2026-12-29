@@ -448,48 +448,15 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
           ],
         ),
         const SizedBox(height: 12),
-        Obx(() {
-          final searching = _loc.isSearching.value;
-          final opts = _loc.suggestions;
-          return Autocomplete<String>(
-            optionsBuilder: (TextEditingValue tev) {
-              final q = tev.text.trim();
-              if (q.isEmpty) return const Iterable<String>.empty();
-              return opts;
-            },
-            onSelected: (val) {
-              _localityCtrl.text = val;
-              _loc.onQueryChanged('');
-            },
-            fieldViewBuilder: (context, textCtrl, focusNode, onFieldSubmitted) {
-              if (textCtrl.text != _localityCtrl.text) {
-                textCtrl.text = _localityCtrl.text;
-                textCtrl.selection = TextSelection.fromPosition(
-                    TextPosition(offset: textCtrl.text.length));
-              }
-              textCtrl.addListener(() {
-                final q = textCtrl.text;
-                if (_localityCtrl.text != q) {
-                  _localityCtrl.text = q;
-                  _loc.onQueryChanged(q);
-                }
-              });
-              return _buildTextField(
-                label: 'Locality',
-                controller: textCtrl,
-                focusNode: focusNode,
-                icon: Icons.location_on_outlined,
-                suffix: searching
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : null,
-                onSubmitted: (_) => onFieldSubmitted(),
-              );
-            },
-          );
-        }),
+        LocalityField(
+          controller: _localityCtrl,
+          location: _loc,
+          decoration: (suffix) => _fieldDecoration(
+            label: 'Locality',
+            icon: Icons.location_on_outlined,
+            suffix: suffix,
+          ),
+        ),
       ],
     );
   }
@@ -562,6 +529,33 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
     );
   }
 
+  InputDecoration _fieldDecoration({
+    required String label,
+    IconData? icon,
+    Widget? suffix,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: icon != null ? Icon(icon, color: Colors.grey.shade600) : null,
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.primaryColor, width: 2),
+      ),
+    );
+  }
+
   Widget _buildTextField({
     required String label,
     required TextEditingController controller,
@@ -587,29 +581,12 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
                   keyboardType == TextInputType.emailAddress
               ? TextCapitalization.none
               : TextCapitalization.words),
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon:
-            icon != null ? Icon(icon, color: Colors.grey.shade600) : null,
-        suffixIcon: suffix != null
-            ? Padding(padding: const EdgeInsets.all(12), child: suffix)
-            : null,
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.primaryColor, width: 2),
-        ),
+      decoration: _fieldDecoration(
+        label: label,
+        icon: icon,
+        suffix: suffix == null
+            ? null
+            : Padding(padding: const EdgeInsets.all(12), child: suffix),
       ),
     );
   }
@@ -638,6 +615,7 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
         ),
       ),
       child: DropdownButtonFormField<T>(
+        isExpanded: true,
         key: ValueKey('${label}_$value'),
         initialValue: hasValue ? value : null,
         items: items,

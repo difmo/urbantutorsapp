@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/controllers/tutor_pro_controller.dart';
 import 'package:urbantutorsapp/models/nearby_student.dart';
@@ -216,7 +217,7 @@ class _ProUpsell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
+      child: SingleChildScrollView(child: Container(
         padding: const EdgeInsets.all(16),
         constraints: const BoxConstraints(maxWidth: 540),
         child: Column(
@@ -255,7 +256,7 @@ class _ProUpsell extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      ),),
     );
   }
 }
@@ -263,6 +264,21 @@ class _ProUpsell extends StatelessWidget {
 class _NearbyStudentCard extends StatelessWidget {
   const _NearbyStudentCard({required this.student});
   final NearbyStudent student;
+
+  /// False when the server hides the number, e.g. "xxxxxx1949".
+  bool get _callable => RegExp(r'^\+?\d{10,13}$').hasMatch(student.mobile);
+
+  Future<void> _call(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri(scheme: 'tel', path: student.mobile));
+    } catch (_) {}
+    if (!opened) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('Could not call ${student.mobile}')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -320,10 +336,13 @@ class _NearbyStudentCard extends StatelessWidget {
                   children: [
                     const Icon(Icons.place, size: 14, color: Colors.black45),
                     const SizedBox(width: 4),
-                    Text(
-                      '${student.distanceKm.toStringAsFixed(1)} km away',
-                      style:
-                          const TextStyle(color: Colors.black54, fontSize: 12),
+                    Flexible(
+                      child: Text(
+                        overflow: TextOverflow.ellipsis,
+                        '${student.distanceKm.toStringAsFixed(1)} km away',
+                        style:
+                            const TextStyle(color: Colors.black54, fontSize: 12),
+                      ),
                     ),
                   ],
                 ),
@@ -332,10 +351,13 @@ class _NearbyStudentCard extends StatelessWidget {
                   children: [
                     const Icon(Icons.phone, size: 14, color: Colors.black45),
                     const SizedBox(width: 4),
-                    Text(
-                      student.mobile.isEmpty ? 'Hidden' : student.mobile,
-                      style:
-                          const TextStyle(color: Colors.black87, fontSize: 13),
+                    Flexible(
+                      child: Text(
+                        overflow: TextOverflow.ellipsis,
+                        student.mobile.isEmpty ? 'Hidden' : student.mobile,
+                        style:
+                            const TextStyle(color: Colors.black87, fontSize: 13),
+                      ),
                     ),
                   ],
                 ),
@@ -343,22 +365,13 @@ class _NearbyStudentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryColor,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+          if (_callable)
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
+              icon: const Icon(Icons.call),
+              label: const Text('Call'),
+              onPressed: () => _call(context),
             ),
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: const Text('Chat'),
-            onPressed: () {
-              // TODO: navigate to your actual chat screen with this student
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Open chat with ${student.name}')),
-              );
-            },
-          ),
         ],
       ),
     );

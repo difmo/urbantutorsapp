@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide FormData;
 
+import 'package:urbantutorsapp/screens/tutor/support_tutor.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/get_pro_membership_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
@@ -190,7 +191,7 @@ class _MembershipDetailsCard extends StatelessWidget {
     final status = details['status'];
     final active = (status == 1 || status == '1' || status == true);
 
-    return Container(
+    return SingleChildScrollView(child: Container(
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: Colors.grey.shade300),
@@ -206,8 +207,8 @@ class _MembershipDetailsCard extends StatelessWidget {
           Row(children: [
             const Icon(Icons.workspace_premium, color: Colors.amber, size: 28),
             const SizedBox(width: 8),
-            Text(plan, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const Spacer(),
+            Expanded(child: Text(plan, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
@@ -226,28 +227,21 @@ class _MembershipDetailsCard extends StatelessWidget {
           _row('Start date', started.isEmpty ? '—' : started),
           const SizedBox(height: 6),
           _row('End date', ends.isEmpty ? '—' : ends),
-          const SizedBox(height: 6),
-          _row('Status code', '$status'),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
+                style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: onRefresh,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Refresh'),
               ),
-              const SizedBox(width: 8),
               OutlinedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Support: support@urbantutors.pro')),
-                  );
-                },
+                style:
+                    OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => Get.to(() => const SupportTutor(showAppBar: true)),
                 icon: const Icon(Icons.help_outline),
                 label: const Text('Support'),
               ),
@@ -255,7 +249,7 @@ class _MembershipDetailsCard extends StatelessWidget {
           )
         ],
       ),
-    );
+    ),);
   }
 
   Widget _row(String k, String v) {
@@ -277,7 +271,7 @@ class _ProUpsell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
+      child: SingleChildScrollView(child: Container(
         constraints: const BoxConstraints(maxWidth: 560),
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -313,7 +307,7 @@ class _ProUpsell extends StatelessWidget {
                 style: TextStyle(color: Colors.black54)),
           ],
         ),
-      ),
+      ),),
     );
   }
 }

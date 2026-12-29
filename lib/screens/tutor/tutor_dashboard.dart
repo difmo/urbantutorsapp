@@ -13,7 +13,7 @@ import 'package:urbantutorsapp/screens/tutor/tutor_chat_screen.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_courses_screen.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_pyq_screen.dart';
-import 'package:urbantutorsapp/screens/tutor/tutor_support_screen.dart';
+import 'package:urbantutorsapp/screens/tutor/support_tutor.dart';
 
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';

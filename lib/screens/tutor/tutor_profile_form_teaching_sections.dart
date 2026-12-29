@@ -273,6 +273,7 @@ abstract class _TutorProfileFormScreenTeachingSections
 
   Widget _experienceField(Color primary) {
     return DropdownButtonFormField<String>(
+      isExpanded: true,
       decoration: InputDecoration(
         labelText: "Experience in Years",
         prefixIcon: const Icon(Icons.work_outline),
@@ -333,6 +334,7 @@ abstract class _TutorProfileFormScreenTeachingSections
             ),
       ),
       child: DropdownButtonFormField<String>(
+        isExpanded: true,
         dropdownColor: Colors.white,
         decoration: InputDecoration(
           labelText: "Teaching Mode",

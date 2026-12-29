@@ -420,7 +420,7 @@ class _AdminDashboardState extends State<AdminDashboard>
                       setState(() => _selectedIndex = 1);
                       _openPage(AddTutorAdmin());
                     },
-                    child: Column(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: const [
                         Image(
@@ -431,7 +431,7 @@ class _AdminDashboardState extends State<AdminDashboard>
                         SizedBox(height: 2),
                         Text("Tutor", style: TextStyle(fontSize: 11)),
                       ],
-                    ),
+                    ),),
                   ),
                 ),
                 Expanded(
@@ -639,22 +639,23 @@ class _LeadCard extends StatelessWidget {
                       ),
                     ),
                     if (lead.createdAt != null)
-                      Row(
+                      Flexible(child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.calendar_today_outlined,
                               size: 13, color: Colors.grey.shade500),
                           const SizedBox(width: 4),
-                          Text(
-                            _fmtDate(lead.createdAt!),
+                          Flexible(child: Text(
+                                _fmtDate(lead.createdAt!),
+                      overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Colors.grey.shade600,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
-                          ),
+                          ),),
                         ],
-                      ),
+                      ),),
                   ],
                 ),
                 const SizedBox(height: 10),

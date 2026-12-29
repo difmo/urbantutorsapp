@@ -102,8 +102,8 @@ class _FeedbackStudentState extends State<FeedbackAdmin> {
       if (_master.masterData.value == null) {
         await _master.fetchMasterData();
       }
-      if (_p.studentprofileData.value == null && !_p.isLoading.value) {
-        await _p.fetchProfileForStudent();
+      if (_p.adminProfileData.value == null && !_p.isLoading.value) {
+        await _p.fetchProfileForAdmin();
       }
     });
   }
@@ -149,11 +149,11 @@ class _FeedbackStudentState extends State<FeedbackAdmin> {
           final balanceNum = _toNum(wallet?.available);
           final balanceText = balanceNum.toStringAsFixed(0);
 
-          final prof = _p.studentprofileData.value;
+          final prof = _p.adminProfileData.value;
           final name =
-              prof?.studentName?.trim() ?? prof?.studentName?.trim() ?? '';
+              (prof?.tutorburoName ?? prof?.fullName)?.trim() ?? '';
           final displayName =
-              name.isEmpty ? 'Student' : name.split(RegExp(r'\s+')).first;
+              name.isEmpty ? 'Bureau' : name.split(RegExp(r'\s+')).first;
 
           if (loadingCoins && wallet == null && prof == null) {
             return const SizedBox(

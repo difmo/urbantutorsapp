@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:urbantutorsapp/widgets/locality_field.dart';
 import 'package:urbantutorsapp/utils/geo_helper.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';

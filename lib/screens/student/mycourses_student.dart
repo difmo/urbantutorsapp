@@ -158,7 +158,7 @@ class _CourseTutorState extends State<MycoursesStudent> {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: const [
-                // SizedBox(height: 120),
+                SizedBox(height: 120),
                 Center(
                   child: Column(
                     children: [
@@ -186,7 +186,7 @@ class _CourseTutorState extends State<MycoursesStudent> {
                 final item = _mc.courses[i];
                 final opening = _mc.openingCourseId.value == item.courseId;
 
-                final img = _mc.buildImageUrl(item.image!);
+                final img = _mc.buildImageUrl(item.image ?? '');
 
                 return Container(
                   decoration: BoxDecoration(

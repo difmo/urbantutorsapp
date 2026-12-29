@@ -210,12 +210,11 @@ class _CoinsStudentScreenState extends State<CoinsStudentScreen> {
                           const NeverScrollableScrollPhysics(), // parent scrolls
                       itemCount: packs.length,
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
+                          SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2, // 🔹 two per row
                         crossAxisSpacing: 12, // gap between columns
                         mainAxisSpacing: 12, // gap between rows
-                        childAspectRatio:
-                            1.5, // tweak to fit your tile’s height
+                        mainAxisExtent: 56 + MediaQuery.textScalerOf(context).scale(66),
                       ),
                       itemBuilder: (_, i) {
                         final p = packs[i];
@@ -242,7 +241,7 @@ class _CoinsStudentScreenState extends State<CoinsStudentScreen> {
                           crossAxisCount: (width ~/ 260).clamp(2, 6),
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
-                          childAspectRatio: 260 / 130,
+                          mainAxisExtent: 56 + MediaQuery.textScalerOf(context).scale(66),
                         ),
                         itemBuilder: (_, i) {
                           final p = packs[i];
@@ -260,7 +259,8 @@ class _CoinsStudentScreenState extends State<CoinsStudentScreen> {
                   const SizedBox(height: 24),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: const [
                         Icon(Icons.check_circle, color: Colors.green, size: 20),
                         SizedBox(width: 6),
@@ -484,6 +484,8 @@ class _PackTile extends StatelessWidget {
                 ),
               Text(
                 '${pack.coins} Coins @',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -492,6 +494,8 @@ class _PackTile extends StatelessWidget {
               ),
               Text(
                 '₹${pack.effectiveAmount.toStringAsFixed(2)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,

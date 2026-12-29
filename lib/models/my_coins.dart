@@ -64,7 +64,7 @@ class CoinTxn {
       status: int.tryParse(j['transaction_status'].toString()) ?? 0,
       receiptId: j['receipt_id']?.toString(),
       amount: d(j['amount']),
-      finalAmount: d(j['final_amount']),
+      finalAmount: d(j['final_amount'] ?? j['amount']),
       coins: d(j['coins']),
       discountAmount: d(j['discount_amount']),
       discountPercentage: d(j['discount_percentage']),

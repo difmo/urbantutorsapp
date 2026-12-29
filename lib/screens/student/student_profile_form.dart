@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:urbantutorsapp/widgets/locality_field.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/models/profile_modals/student_profile_request_modal.dart';
 import 'package:urbantutorsapp/screens/controllers/lead_meta_controller.dart'
@@ -62,7 +63,6 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
     }).join(' ');
   }
 
-  final FocusNode _localityFocusNode = FocusNode();
 
   @override
   void dispose() {
@@ -74,7 +74,6 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
     localityController.dispose();
     remarkController.dispose();
     priceController.dispose();
-    _localityFocusNode.dispose();
     super.dispose();
   }
 
@@ -222,6 +221,12 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
       return;
     }
 
+    final userId = int.tryParse(userIdd ?? '');
+    if (userId == null) {
+      Get.snackbar('Please log in again', 'We could not find your account.');
+      return;
+    }
+
     setState(() => _overlayLoading = true);
     try {
       final profileBase64 = await _fileToBase64(_profileImage) ?? '';
@@ -229,8 +234,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
       final backBase64 = await _fileToBase64(_backIdImage) ?? '';
 
       final request = StudentProfileUpdateRequest(
-        userId:
-            int.parse(userIdd!), // TODO: replace with actual logged-in user id
+        userId: userId,
         boardId: selectedBoardId!,
         courseId: selectedClassId!, // mapping "Class" -> courseId
         subjectId: selectedSubjectId!,
@@ -326,7 +330,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
                           },
                           textCapitalization: TextCapitalization.words,
                           decoration:
-                              const InputDecoration(labelText: "Bureau Name"),
+                              const InputDecoration(labelText: "Full Name"),
                         ),
                       ),
                     ],
@@ -339,91 +343,17 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
                           const InputDecoration(labelText: "Email / Mobile")),
                   const SizedBox(height: 16),
 // LOCALITY (Autocomplete with POST search)
-                  RawAutocomplete<String>(
-                    focusNode: _localityFocusNode,
-                    textEditingController: localityController,
-                    optionsBuilder: (TextEditingValue tev) {
-                      final q = tev.text.trim();
-                      if (q.isEmpty) return const Iterable<String>.empty();
-                      return _locationController.suggestions;
-                    },
-                    onSelected: (val) {
-                      AppLog.i('[UI] Locality selected → $val');
-                      localityController.text = val;
-                      _locationController.onQueryChanged('');
-                    },
-                    fieldViewBuilder:
-                        (context, textCtrl, focusNode, onFieldSubmitted) {
-                      return TextField(
-                        controller: textCtrl,
-                        focusNode: focusNode,
-                        textCapitalization: TextCapitalization.words,
-                        onChanged: (val) {
-                          _locationController.onQueryChanged(val);
-                        },
-                        decoration: InputDecoration(
-                          labelText: 'Locality',
-                          hintText: 'Type city/area (e.g., lko)…',
-                          suffixIcon: Obx(() => _locationController.isSearching.value
-                              ? const Padding(
-                                  padding: EdgeInsets.all(10),
-                                  child: SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2)),
-                                )
-                              : const Icon(Icons.location_on_outlined)),
-                        ),
-                        onSubmitted: (_) => onFieldSubmitted(),
-                      );
-                    },
-                    optionsViewBuilder: (context, onSelected, options) {
-                      // Use Rx suggestions directly
-                      return Align(
-                        alignment: Alignment.topLeft,
-                        child: Material(
-                          elevation: 4,
-                          borderRadius: BorderRadius.circular(8),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxHeight: 280,
-                              maxWidth: MediaQuery.of(context).size.width - 32,
-                            ),
-                            child: Obx(() {
-                              final list = _locationController.suggestions.toList();
-                              return ListView.separated(
-                                padding: EdgeInsets.zero,
-                                shrinkWrap: true,
-                                itemCount: list.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (context, i) {
-                                  final item = list[i];
-                                  return ListTile(
-                                    dense: true,
-                                    title: Text(item),
-                                    onTap: () => onSelected(item),
-                                  );
-                                },
-                              );
-                            }),
-                          ),
-                        ),
-                      );
-                    },
+                  LocalityField(
+                    controller: localityController,
+                    location: _locationController,
+                    icon: const Icon(Icons.location_on_outlined),
+                    decoration: (suffix) => InputDecoration(
+                      labelText: 'Locality',
+                      hintText: 'Type your city or area',
+                      suffixIcon: suffix,
+                    ),
                   ),
                   const SizedBox(height: 16),
-                  Obx(() => Text(
-                      'Location results: ${_locationController.suggestions.length}',
-                      style:
-                          const TextStyle(fontSize: 12, color: Colors.grey))),
-                  Obx(() => _locationController.error.isNotEmpty
-                      ? Text(
-                          'Location error: ${_locationController.error.value}',
-                          style:
-                              const TextStyle(fontSize: 12, color: Colors.red))
-                      : const SizedBox.shrink()),
                   Obx(() {
                     final boards = _masterDataController
                             .masterData.value?.data.boardLead ??
@@ -432,6 +362,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
                         name: 'StudentProfile');
 
                     return DropdownButtonFormField<int>(
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: "Board",
                         suffixIcon: Obx(
@@ -480,6 +411,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
                         name: 'StudentProfile');
 
                     return DropdownButtonFormField<int>(
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: "Class",
                         suffixIcon: _leadMetaController.isFetchingClasses.value
@@ -525,6 +457,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
                     dev.log('[UI] Subjects count: ${subjectItems.length}',
                         name: 'StudentProfile');
                     return DropdownButtonFormField<int>(
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: "Subject",
                         suffixIcon: _leadMetaController.isFetchingSubjects.value
@@ -561,6 +494,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
 
                   // State
                   DropdownButtonFormField<String>(
+                      isExpanded: true,
                     decoration: const InputDecoration(labelText: "State"),
                     initialValue: _kStates.contains(selectedState) ? selectedState : null,
                     items: _kStates
@@ -580,6 +514,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
                   const SizedBox(height: 16),
 
                   DropdownButtonFormField<String>(
+                      isExpanded: true,
                     decoration: const InputDecoration(labelText: "ID Type"),
                     initialValue: const ["Aadhar", "PAN", "Voter ID"]
                             .contains(selectedIdType)

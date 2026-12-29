@@ -52,8 +52,6 @@ abstract class _AdminProfileScreenBase extends State<AdminProfileScreen> {
 
   final _ifscCodeCtrl = TextEditingController();
 
-  final FocusNode _localityFocusNode = FocusNode();
-
   // Location data
   String? _latitude;
 
@@ -117,7 +115,6 @@ abstract class _AdminProfileScreenBase extends State<AdminProfileScreen> {
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
     _localityCtrl.dispose();
-    _localityFocusNode.dispose();
     _zipcodeCtrl.dispose();
     _accountHolderNameCtrl.dispose();
     _bankNameCtrl.dispose();

@@ -52,11 +52,10 @@ class _StudentDrawerState extends State<Tutordrawer> {
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: Icon(icon, color: color ?? Colors.grey.shade800),
           title: Text(
@@ -351,7 +350,7 @@ class _StudentDrawerState extends State<Tutordrawer> {
               _drawerItem(
                 Icons.support_agent,
                 'Get Support',
-                onTap: () => Get.to(() => const SupportTutor()),
+                onTap: () => Get.to(() => const SupportTutor(showAppBar: true)),
               ),
               // ===== Menu items =====
               _drawerItem(

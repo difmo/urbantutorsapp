@@ -259,75 +259,13 @@ abstract class _SearchTutorScreenSections extends _SearchTutorScreenBase {
   }
 
   Widget _localityField() {
-    return Autocomplete<String>(
-      initialValue: TextEditingValue(text: localityCtrl.text),
-      optionsBuilder: (TextEditingValue tev) {
-        final q = tev.text.trim();
-        if (q.isEmpty) {
-          return const Iterable<String>.empty();
-        }
-        return _loc.suggestions;
-      },
-      onSelected: (val) {
-        AppLog.i('[UI] Locality selected → $val');
-        localityCtrl.text = val;
-        _loc.onQueryChanged('');
-      },
-      fieldViewBuilder: (context, textCtrl, focusNode, onFieldSubmitted) {
-        return TextFormField(
-          controller: textCtrl,
-          focusNode: focusNode,
-          textInputAction: TextInputAction.next,
-          textCapitalization: TextCapitalization.words,
-          onChanged: (val) {
-            if (localityCtrl.text != val) {
-              localityCtrl.text = val;
-            }
-            _loc.onQueryChanged(val);
-          },
-          decoration: _fieldDec('Enter your Locality').copyWith(
-            suffixIcon: Obx(() => _loc.isSearching.value
-                ? const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : const Icon(Icons.location_on_outlined,
-                    color: Color(0xFF9CA3AF))),
-          ),
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-          onFieldSubmitted: (_) => onFieldSubmitted(),
-        );
-      },
-      optionsViewBuilder: (context, onSelected, options) {
-        final list = options.toList();
-        return Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 4,
-            borderRadius: BorderRadius.circular(10),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxHeight: 280,
-                minWidth: 280,
-              ),
-              child: ListView.separated(
-                padding: EdgeInsets.zero,
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (_, i) => ListTile(
-                  dense: true,
-                  title: Text(list[i]),
-                  onTap: () => onSelected(list[i]),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+    return LocalityField(
+      controller: localityCtrl,
+      location: _loc,
+      icon: const Icon(Icons.location_on_outlined, color: Color(0xFF9CA3AF)),
+      decoration: (suffix) =>
+          _fieldDec('Enter your Locality').copyWith(suffixIcon: suffix),
+      validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
     );
   }
 

@@ -33,8 +33,8 @@ class _StudentDrawerState extends State<Admindrawer> {
   void initState() {
     super.initState();
     // Ensure profile is present
-    if (_profile.studentprofileData.value == null) {
-      _profile.fetchProfileForStudent();
+    if (_profile.adminProfileData.value == null) {
+      _profile.fetchProfileForAdmin();
     }
   }
 
@@ -51,7 +51,7 @@ class _StudentDrawerState extends State<Admindrawer> {
 
   String _firstName(String? name) {
     final n = (name ?? '').trim();
-    if (n.isEmpty) return 'Student';
+    if (n.isEmpty) return 'Bureau';
     final parts = n.split(RegExp(r'\s+'));
     return parts.first;
   }
@@ -64,11 +64,10 @@ class _StudentDrawerState extends State<Admindrawer> {
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: Icon(icon, color: color ?? Colors.grey.shade800),
           title: Text(
@@ -182,8 +181,9 @@ class _StudentDrawerState extends State<Admindrawer> {
                         ? cached.trim()
                         : (serverName.isNotEmpty ? serverName : 'User');
                 final mobile = _str(p?.phone, fallback: '');
-                final profileId = _str('B00000${p?.tutorburoProfileId}',
-                    fallback: ''); // if present in model
+                final profileId = p?.tutorburoProfileId == null
+                    ? ''
+                    : 'B00000${p!.tutorburoProfileId}';
                 final displayName = _firstName(name);
                 final profileImage = p?.profilePicture;
                 return Container(
