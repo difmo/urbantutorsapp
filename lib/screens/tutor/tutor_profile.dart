@@ -1,3 +1,4 @@
+import 'package:urbantutorsapp/utils/email_utils.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,6 +20,7 @@ import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
+import 'package:urbantutorsapp/utils/teaching_catalog.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_dashboard.dart';
 
 part 'tutor_profile_state.dart';

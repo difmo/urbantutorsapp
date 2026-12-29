@@ -1,3 +1,4 @@
+import 'package:urbantutorsapp/utils/email_utils.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -383,7 +384,7 @@ class StorageService {
 
   static Future<void> saveUserEmail(String email) async {
     final clean = email.trim();
-    if (clean.isEmpty) return;
+    if (!isValidEmail(clean)) return;
     _cachedUserEmail = clean;
     try {
       final prefs = await _getPrefs();
@@ -415,8 +416,9 @@ class StorageService {
         'bureau_email',
       ]) {
         final val = prefs.getString(key);
-        if (val != null && val.trim().isNotEmpty) {
-          _cachedUserEmail = val.trim();
+        // Older versions could save the mobile number here.
+        if (isValidEmail(val)) {
+          _cachedUserEmail = val!.trim();
           return _cachedUserEmail;
         }
       }

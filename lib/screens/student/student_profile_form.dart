@@ -216,7 +216,8 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
       Get.snackbar('Missing info', 'Please select a Class');
       return;
     }
-    if (selectedSubjectId == null) {
+    if (!_leadMetaController.subjects
+        .any((s) => s.subjectId == selectedSubjectId)) {
       Get.snackbar('Missing info', 'Please select a Subject');
       return;
     }

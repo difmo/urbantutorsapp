@@ -12,12 +12,16 @@ class LeadClass {
   final int classId;
   final String className;
 
+  /// The board this class was loaded for (not part of the API response).
+  final int? boardId;
+
   const LeadClass({
     required this.classId,
     required this.className,
+    this.boardId,
   });
 
-  factory LeadClass.fromJson(Map<String, dynamic> json) {
+  factory LeadClass.fromJson(Map<String, dynamic> json, {int? boardId}) {
     int parseInt(dynamic v) {
       if (v is int) return v;
       if (v is String) return int.tryParse(v) ?? 0;
@@ -36,6 +40,7 @@ class LeadClass {
     return LeadClass(
       classId: id,
       className: parseStr(name),
+      boardId: boardId,
     );
   }
 
@@ -52,6 +57,7 @@ class LeadClass {
     return LeadClass(
       classId: classId ?? this.classId,
       className: className ?? this.className,
+      boardId: boardId,
     );
   }
 }
@@ -197,7 +203,7 @@ class LeadMetaService {
   static String get _base => ApiConfig.baseUrl.replaceFirst(RegExp(r'/$'), '');
   Future<List<LeadClass>> getClassesByBoard(int boardId) async {
     final uri = Uri.parse('$_base/leadclassget');
-    final res = await _httpPost(uri,
+    final res = await _postWithRetry(uri,
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/x-www-form-urlencoded'
@@ -209,75 +215,35 @@ class LeadMetaService {
       final body = _decodeJson(res.body);
       final list = body['data'] ?? [];
       return List.from(list)
-          .map((e) => LeadClass.fromJson(Map<String, dynamic>.from(e)))
+          .map((e) => LeadClass.fromJson(Map<String, dynamic>.from(e),
+              boardId: boardId))
           .toList();
     }
     throw ApiException('Failed to load classes (${res.statusCode})');
   }
 
-  Future<List<LeadSubject>> getSubjectsByClassAndBoard1(
-      {required List<int> selBoardIds, required List<int> selClassIds}) async {
-    final validBoards = selBoardIds.where((b) => b > 0).toSet().toList();
-    final validClasses = selClassIds.where((c) => c > 0).toSet().toList();
-    if (validClasses.isEmpty) return [];
-
-    final boardsToQuery = validBoards.isNotEmpty ? validBoards : [8];
-    final uri = Uri.parse('$_base/leadgetsubjects');
-    final Map<int, LeadSubject> merged = {};
-
-    // Query per (board, class) so backend receives standard 'class_id' & 'board_id'
-    final List<Future<void>> futures = [];
-    for (final boardId in boardsToQuery) {
-      for (final classId in validClasses) {
-        futures.add(() async {
-          try {
-            final res = await _httpPost(
-              uri,
-              headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/x-www-form-urlencoded',
-              },
-              body: {
-                'board_id': boardId.toString(),
-                'class_id': classId.toString(),
-              },
-            );
-            if (res.statusCode >= 200 && res.statusCode < 300) {
-              final jsonBody = _decodeJson(res.body);
-              final isOk = jsonBody['success'] == true ||
-                  jsonBody['success'] == 1 ||
-                  jsonBody['success']?.toString() == '1' ||
-                  jsonBody['success']?.toString().toLowerCase() == 'true' ||
-                  jsonBody['data'] is List;
-              if (isOk) {
-                final list = jsonBody['data'] is List ? jsonBody['data'] as List : [];
-                for (final item in list) {
-                  final s = LeadSubject.fromJson(
-                    Map<String, dynamic>.from(item),
-                    boardId: boardId,
-                    classId: classId,
-                  );
-                  if (s.subjectId > 0 && s.subjectName.isNotEmpty) {
-                    merged[s.subjectId] = s;
-                  }
-                }
-              }
-            }
-          } catch (e) {
-            debugPrint('[API] leadgetsubjects error for board $boardId, class $classId: $e');
-          }
-        }());
+  /// Subjects of every given class, asked for one class at a time: the server
+  /// answers parallel requests with HTTP 500. Throws if any class fails, so a
+  /// partial list is never mistaken for the full one.
+  Future<List<LeadSubject>> getSubjectsForClasses(
+      Iterable<LeadClass> classes) async {
+    final merged = <int, LeadSubject>{};
+    for (final c in classes) {
+      final list = await getSubjectsByClassAndBoard(
+          classId: c.classId, boardId: c.boardId!);
+      for (final s in list) {
+        if (s.subjectId > 0 && s.subjectName.isNotEmpty) {
+          merged[s.subjectId] = s;
+        }
       }
     }
-    await Future.wait(futures);
-
     return merged.values.toList();
   }
 
   Future<List<LeadSubject>> getSubjectsByClassAndBoard(
       {required int classId, required int boardId}) async {
     final uri = Uri.parse('$_base/leadgetsubjects');
-    final res = await _httpPost(uri,
+    final res = await _postWithRetry(uri,
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/x-www-form-urlencoded'
@@ -341,6 +307,16 @@ class LeadMetaService {
       return ChapterDetails.fromJson(Map<String, dynamic>.from(data));
     }
     throw ApiException('Failed to load chapter details (${res.statusCode})');
+  }
+}
+
+/// [_httpPost] for read-only lookups, retried when the server answers 5xx.
+Future<http.Response> _postWithRetry(Uri uri,
+    {Map<String, String>? headers, Object? body}) async {
+  for (var attempt = 1;; attempt++) {
+    final res = await _httpPost(uri, headers: headers, body: body);
+    if (res.statusCode < 500 || attempt == 3) return res;
+    await Future.delayed(Duration(milliseconds: 300 * attempt));
   }
 }
 

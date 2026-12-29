@@ -1,3 +1,4 @@
+import 'package:urbantutorsapp/utils/email_utils.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -252,6 +253,12 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
       return;
     }
 
+    final emailError = validateEmail(emailController.text);
+    if (emailError != null) {
+      Get.snackbar('Validation', emailError);
+      return;
+    }
+
     if (mounted) setState(() => _overlayLoading = true);
     try {
       // Ensure text fields have capitalized first letters
@@ -463,7 +470,8 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
                   TextField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: "Email ID"),
+                    decoration: const InputDecoration(
+                        labelText: "Email ID", hintText: "name@example.com"),
                   ),
                   const SizedBox(height: 16),
                   // Locality (Autocomplete fed by server suggestions)

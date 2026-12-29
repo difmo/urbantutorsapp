@@ -454,6 +454,24 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
       }
 
       final stored = _p.studentprofileData.value;
+
+      // A subject id belongs to one class, so after a class change the stored
+      // id has to be swapped for the same subject in the new class.
+      int? subjectId = stored?.subjectId;
+      if (subjectId != null && subjectId > 0) {
+        try {
+          subjectId = await _leadMeta.subjectForClass(
+            boardId: _boardId!,
+            classId: _classId!,
+            currentId: subjectId,
+            name: stored?.subjectName ?? '',
+          );
+        } catch (e) {
+          if (_classId != stored?.courseId) rethrow;
+          // Class unchanged: the stored subject is still the right one.
+        }
+      }
+
       final req = {
         'user_id': userId,
         'student_name': newName,
@@ -477,8 +495,7 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
         'location': _localityCtrl.text.trim(),
         'pincode': pincode,
         'remark': '', // Can be used for additional notes
-        if (stored?.subjectId != null && stored!.subjectId! > 0)
-          'subject_id': stored.subjectId,
+        if (subjectId != null && subjectId > 0) 'subject_id': subjectId,
         if ((stored?.state ?? '').isNotEmpty) 'state': stored!.state,
         // New photo → base64; otherwise resend the stored path so the
         // existing photo is kept (an empty value could clear it).

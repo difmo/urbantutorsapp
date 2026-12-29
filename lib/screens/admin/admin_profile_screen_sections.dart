@@ -193,16 +193,9 @@ abstract class _AdminProfileScreenSections extends _AdminProfileScreenActions {
           'Email',
           _emailCtrl,
           icon: Icons.email,
-          hint: 'Email',
+          hint: 'name@example.com',
           keyboardType: TextInputType.emailAddress,
-          validator: (v) {
-            final s = (v ?? '').trim();
-            if (s.isEmpty) return 'Required';
-            final ok = RegExp(
-                    r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
-                .hasMatch(s);
-            return ok ? null : 'Invalid email';
-          },
+          validator: validateEmail,
         ),
       ],
     );

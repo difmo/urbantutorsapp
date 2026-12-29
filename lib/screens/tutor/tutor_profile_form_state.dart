@@ -341,24 +341,89 @@ abstract class _TutorProfileFormScreenBase
     };
   }
 
+  /// Loads the classes and subjects for the current selection and drops the
+  /// ones that don't belong to it. Returns null (and keeps the selection) when
+  /// they can't be loaded.
+  Future<TeachingCatalog?> _syncTeaching({bool silent = false}) async {
+    final catalog = await _leadMeta.loadTeachingCatalog(
+        boardIds: _selBoardIds, classIds: _selClassIds);
+    if (!mounted) return null;
+    if (catalog == null) {
+      if (!silent) _teachingLoadFailed();
+      return null;
+    }
+    setState(() {
+      for (final b in _master.masterData.value?.data.boardLead ?? const []) {
+        if (b.boardLabel.toString().trim().isNotEmpty) {
+          _knownBoardNames[b.boardId] = b.boardLabel.toString().trim();
+        }
+      }
+      for (final c in catalog.classes) {
+        _knownClassNames[c.classId] = c.className;
+      }
+      for (final s in catalog.subjects) {
+        _knownSubjectNames[s.subjectId] = s.subjectName;
+      }
+      catalog.prune(
+        selectedBoards: _selBoardIds,
+        selectedClasses: _selClassIds,
+        selectedSubjects: _selSubjectIds,
+      );
+    });
+    return catalog;
+  }
+
+  void _teachingLoadFailed() {
+    if (!mounted) return;
+    Get.snackbar(
+        'Error', 'Could not load classes and subjects. Please try again.',
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  /// Checks the teaching selection before saving. Returns null, after telling
+  /// the tutor why, when it can't be saved.
+  Future<TeachingCatalog?> _validTeachingCatalog() async {
+    final catalog = await _syncTeaching();
+    if (catalog == null) return null;
+    String? problem;
+    final missing = catalog.boardsWithoutClass(_selClassIds);
+    if (_selBoardIds.isEmpty) {
+      problem = 'Please select at least one board.';
+    } else if (missing.isNotEmpty) {
+      final names = missing.map((b) => _knownBoardNames[b] ?? 'board $b');
+      problem = 'Select a class for ${names.join(', ')}, or remove that board.';
+    } else if (_selSubjectIds.isEmpty) {
+      problem = 'Please select at least one subject.';
+    }
+    if (problem == null) return catalog;
+    Get.snackbar('Boards, classes and subjects', problem,
+        snackPosition: SnackPosition.BOTTOM);
+    return null;
+  }
+
+  List<OptionInt> _classOptions() => [
+        for (final e in classLabels(_leadMeta.classes,
+                boardNames: _knownBoardNames,
+                showBoard: _selBoardIds.length > 1)
+            .entries)
+          OptionInt(e.key, e.value)
+      ];
+
+  List<OptionInt> _subjectOptions() => [
+        for (final e in subjectLabels(_leadMeta.subjects,
+                classLabels: {for (final c in _classOptions()) c.id: c.label})
+            .entries)
+          OptionInt(e.key, e.value)
+      ];
+
   Future<void> _hydrate() async {
     final p = _p.tutorprofileData.value;
     var lists = _listFromTeachingDetails(p?.teachingDetails);
-    final cachedTd = await StorageService.getTeachingDetails();
-    if (cachedTd != null && cachedTd.isNotEmpty) {
-      final cachedLists = _listFromTeachingDetails(cachedTd);
-      lists['board_id'] = {
-        ...(lists['board_id'] ?? []),
-        ...(cachedLists['board_id'] ?? [])
-      }.toList();
-      lists['class_id'] = {
-        ...(lists['class_id'] ?? []),
-        ...(cachedLists['class_id'] ?? [])
-      }.toList();
-      lists['subject_id'] = {
-        ...(lists['subject_id'] ?? []),
-        ...(cachedLists['subject_id'] ?? [])
-      }.toList();
+    if ((lists['subject_id'] ?? []).isEmpty) {
+      final cachedTd = await StorageService.getTeachingDetails();
+      if (cachedTd != null && cachedTd.isNotEmpty) {
+        lists = _listFromTeachingDetails(cachedTd);
+      }
     }
     final cachedNames = await StorageService.getKnownMetaNames();
     _knownBoardNames.addAll(cachedNames['boards'] ?? {});
@@ -375,28 +440,7 @@ abstract class _TutorProfileFormScreenBase
       ..clear()
       ..addAll(lists['subject_id'] ?? []);
 
-    if (_selBoardIds.isNotEmpty) {
-      try {
-        await _leadMeta.loadClassesForBoards(_selBoardIds);
-        for (final c in _leadMeta.classes) {
-          if (c.className.isNotEmpty) {
-            _knownClassNames[c.classId] = c.className;
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (_selBoardIds.isNotEmpty && _selClassIds.isNotEmpty) {
-      try {
-        await _leadMeta.loadSubjects1(
-            selClassIds: _selClassIds, selBoardIds: _selBoardIds);
-        for (final s in _leadMeta.subjects) {
-          if (s.subjectName.isNotEmpty) {
-            _knownSubjectNames[s.subjectId] = s.subjectName;
-          }
-        }
-      } catch (_) {}
-    }
+    if (_selBoardIds.isNotEmpty) await _syncTeaching(silent: true);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -465,12 +509,6 @@ abstract class _TutorProfileFormScreenBase
     if (v.toLowerCase() == 'fresher') return 0;
     if (v == '10+') return 10;
     return int.tryParse(v);
-  }
-
-  // Simple email validator
-  bool _isValidEmail(String email) {
-    final re = RegExp(r"^[\w\.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$");
-    return re.hasMatch(email);
   }
 
   // Get current location

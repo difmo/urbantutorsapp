@@ -219,19 +219,11 @@ abstract class _AdminProfileScreenBase extends State<AdminProfileScreen> {
       }
     }
 
-    final serverEmail = (p.email ?? '').toString().trim();
-    String finalEmail =
-        (serverEmail.toLowerCase() == 'null') ? '' : serverEmail;
-    if (finalEmail.isNotEmpty) {
-      await StorageService.saveUserEmail(finalEmail);
-    } else {
-      final cachedEmail = await StorageService.getUserEmail();
-      if (cachedEmail != null &&
-          cachedEmail.isNotEmpty &&
-          cachedEmail.toLowerCase() != 'null') {
-        finalEmail = cachedEmail;
-      }
-    }
+    // Only ever a real address: see firstValidEmail.
+    final serverEmail = p.email;
+    if (serverEmail != null) await StorageService.saveUserEmail(serverEmail);
+    final finalEmail = serverEmail ?? await StorageService.getUserEmail() ?? '';
+    if (!mounted) return;
 
     // Populate text controllers if server returned values
     setState(() {

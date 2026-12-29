@@ -148,6 +148,9 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
         return;
       }
 
+      final catalog = await _validTeachingCatalog();
+      if (catalog == null) return;
+
       final profileBase64 = await _fileToBase64(_profileImage);
       final frontBase64 = await _fileToBase64(_frontIdImage);
       final backBase64 = await _fileToBase64(_backIdImage);
@@ -164,65 +167,6 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
       final boardIds = _uniqueInts(_selBoardIds);
       final classIds = _uniqueInts(_selClassIds);
       final subjectIds = _uniqueInts(_selSubjectIds);
-
-      // Ensure all known names are populated before preparing payload
-      for (final b in _boardOptions()) {
-        if (b.label.trim().isNotEmpty) _knownBoardNames[b.id] = b.label.trim();
-      }
-      for (final c in _classOptions()) {
-        if (c.label.trim().isNotEmpty) _knownClassNames[c.id] = c.label.trim();
-      }
-      for (final s in _subjectOptions()) {
-        if (s.label.trim().isNotEmpty) {
-          _knownSubjectNames[s.id] = s.label.trim();
-        }
-      }
-
-      // Build subject-to-class and subject-to-board mapping
-      final Map<int, Set<int>> subjectToClasses = {};
-      final Map<int, Set<int>> subjectToBoards = {};
-
-      for (final s in _leadMeta.subjects) {
-        if (s.subjectId > 0) {
-          if (s.classId != null && s.classId! > 0) {
-            subjectToClasses.putIfAbsent(s.subjectId, () => {}).add(s.classId!);
-          }
-          if (s.boardId != null && s.boardId! > 0) {
-            subjectToBoards.putIfAbsent(s.subjectId, () => {}).add(s.boardId!);
-          }
-        }
-      }
-
-      final List<dynamic> existingDetails = [
-        ...(_p.tutorprofileData.value?.teachingDetails ?? []),
-        ...((await StorageService.getTeachingDetails()) ?? []),
-      ];
-      for (final td in existingDetails) {
-        int? sId, cId, bId;
-        if (td is TeachingDetails) {
-          sId = td.subjectId;
-          cId = td.classId;
-          bId = td.boardId;
-        } else if (td is Map) {
-          sId = td['subject_id'] is int
-              ? td['subject_id']
-              : int.tryParse(td['subject_id']?.toString() ?? '');
-          cId = td['class_id'] is int
-              ? td['class_id']
-              : int.tryParse(td['class_id']?.toString() ?? '');
-          bId = td['board_id'] is int
-              ? td['board_id']
-              : int.tryParse(td['board_id']?.toString() ?? '');
-        }
-        if (sId != null && sId > 0) {
-          if (cId != null && cId > 0) {
-            subjectToClasses.putIfAbsent(sId, () => {}).add(cId);
-          }
-          if (bId != null && bId > 0) {
-            subjectToBoards.putIfAbsent(sId, () => {}).add(bId);
-          }
-        }
-      }
 
       final List<String> boardNamesList = boardIds
           .map((b) {
@@ -277,134 +221,12 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
       final classIdsStr = classIds.join(',');
       final subjectIdsStr = subjectIds.join(',');
 
-      final List<Map<String, dynamic>> teachingDetailsPayload = [];
-      final Set<String> seenDetailCombos = {};
-
-      void addDetail(int bId, int cId, int? sId) {
-        final key = '$bId-$cId-${sId ?? 0}';
-        if (seenDetailCombos.contains(key)) return;
-        seenDetailCombos.add(key);
-
-        String bName = _knownBoardNames[bId] ?? '';
-        if (bName.isEmpty) {
-          bName = _master.masterData.value?.data.boardLead
-                  .firstWhereOrNull((e) => e.boardId == bId)
-                  ?.boardLabel ??
-              '';
-        }
-        if (bName.isEmpty) {
-          bName = _p.tutorprofileData.value?.teachingDetails
-                  .firstWhereOrNull((e) => e.boardId == bId)
-                  ?.boardName ??
-              '';
-        }
-
-        String cName = _knownClassNames[cId] ?? '';
-        if (cName.isEmpty) {
-          cName = _leadMeta.classes
-                  .firstWhereOrNull((e) => e.classId == cId)
-                  ?.className ??
-              '';
-        }
-        if (cName.isEmpty) {
-          cName = _p.tutorprofileData.value?.teachingDetails
-                  .firstWhereOrNull((e) => e.classId == cId)
-                  ?.className ??
-              '';
-        }
-
-        String sName = '';
-        if (sId != null && sId > 0) {
-          sName = _leadMeta.subjects
-                  .firstWhereOrNull((e) => e.subjectId == sId)
-                  ?.subjectName ??
-              '';
-          if (sName.isEmpty) {
-            sName = _knownSubjectNames[sId] ?? '';
-          }
-          if (sName.isEmpty) {
-            sName = _p.tutorprofileData.value?.teachingDetails
-                    .firstWhereOrNull((e) => e.subjectId == sId)
-                    ?.subjectName ??
-                '';
-          }
-          if (sName.contains(' (')) {
-            sName = sName.split(' (').first.trim();
-          }
-        }
-
-        final Map<String, dynamic> item = {
-          "user_id": userId,
-          "teacher_id": userId,
-          "tutor_id": userId,
-          "board_id": bId,
-          "boardId": bId,
-          "board_name": bName,
-          "boardName": bName,
-          "board_label": bName,
-          "class_id": cId,
-          "classId": cId,
-          "course_id": cId,
-          "courseId": cId,
-          "class_name": cName,
-          "className": cName,
-          "course_name": cName,
-          "courseName": cName,
-          "status": 1,
-          "is_verify": 1,
-        };
-        if (sId != null && sId > 0) {
-          item["subject_id"] = sId;
-          item["subjectId"] = sId;
-          item["subject_name"] = sName;
-          item["subjectName"] = sName;
-          item["subjectname"] = sName;
-          item["name"] = sName;
-          item["all_subjects"] = subjectNamesJoined;
-          item["subject_names"] = subjectNamesList;
-          item["subject_ids"] = subjectIdsStr;
-          item["subjects"] = subjectNamesJoined;
-        }
-        teachingDetailsPayload.add(item);
-      }
-
-      final targetBoards = boardIds.isNotEmpty ? boardIds : [1];
-      final targetClasses = classIds.isNotEmpty ? classIds : [0];
-
-      if (subjectIds.isNotEmpty) {
-        for (final bId in targetBoards) {
-          for (final sId in subjectIds) {
-            // Find which class this subject belongs to
-            final validClasses = (subjectToClasses[sId]?.isNotEmpty == true)
-                ? subjectToClasses[sId]!
-                    .where((c) => targetClasses.contains(c))
-                    .toList()
-                : <int>[];
-
-            final classesToAssign =
-                validClasses.isNotEmpty ? validClasses : targetClasses;
-
-            for (final cId in classesToAssign) {
-              addDetail(bId, cId, sId);
-            }
-          }
-
-          // Ensure each targetClass has at least one entry
-          for (final cId in targetClasses) {
-            final hasEntry = teachingDetailsPayload
-                .any((td) => td['board_id'] == bId && td['class_id'] == cId);
-            if (!hasEntry) {
-              addDetail(bId, cId, null);
-            }
-          }
-        }
-      } else {
-        for (final bId in targetBoards) {
-          for (final cId in targetClasses) {
-            addDetail(bId, cId, null);
-          }
-        }
-      }
+      final teachingDetailsPayload = catalog.toTeachingDetails(
+        userId: userId,
+        selectedClasses: classIds,
+        selectedSubjects: subjectIds,
+        boardNames: _knownBoardNames,
+      );
 
       final experienceYears = int.tryParse(_expCtrl.text.trim()) ?? 0;
       final newName = _nameCtrl.text.trim();

@@ -1,3 +1,4 @@
+import 'package:urbantutorsapp/utils/email_utils.dart';
 class AdminProfileResponseModel {
   final bool success;
   final AdminProfileData? data;
@@ -267,6 +268,20 @@ class AdminProfileData {
         ? json['user'] as Map
         : (json['userData'] is Map ? json['userData'] as Map : null);
 
+    final phone = [
+      json['phone'],
+      json['mobile'],
+      json['tutorburo_mobile'],
+      json['profile_verify_phone'],
+      userMap?['mobile'],
+      userMap?['phone'],
+      // New accounts have their mobile number in the email column.
+      for (final v in [json['email'], userMap?['email']])
+        if (RegExp(r'^\d{10}$').hasMatch('$v'.trim())) v,
+    ].map((v) => (v ?? '').toString().trim()).firstWhere(
+        (v) => v.isNotEmpty && v.toLowerCase() != 'null',
+        orElse: () => '');
+
     return AdminProfileData(
       tutorburoId: json['tutorburo_id'] is int
           ? json['tutorburo_id'] as int
@@ -327,21 +342,16 @@ class AdminProfileData {
               userMap?['name'] ??
               userMap?['full_name'])
           ?.toString(),
-      phone: (json['phone'] ??
-              json['mobile'] ??
-              json['tutorburo_mobile'] ??
-              json['profile_verify_phone'] ??
-              userMap?['mobile'] ??
-              userMap?['phone'])
-          ?.toString(),
-      email: (json['email'] ??
-              json['tutor_bureau_email'] ??
-              json['tutorburo_email'] ??
-              json['bureau_email'] ??
-              json['user_email'] ??
-              userMap?['email'] ??
-              userMap?['user_email'])
-          ?.toString(),
+      phone: phone.isEmpty ? null : phone,
+      email: firstValidEmail([
+        json['email'],
+        json['tutor_bureau_email'],
+        json['tutorburo_email'],
+        json['bureau_email'],
+        json['user_email'],
+        userMap?['email'],
+        userMap?['user_email'],
+      ]),
       agencyName: (json['agency_name'] ??
               json['agencyName'] ??
               json['tutorburo_name'] ??

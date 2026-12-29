@@ -1,3 +1,4 @@
+import 'package:urbantutorsapp/utils/email_utils.dart';
 // tutor_profile_model.dart
 import 'dart:convert';
 
@@ -194,58 +195,19 @@ class TutorProfileData {
     final List<int> cList = _extractIdList(rawC);
     final List<int> sList = _extractIdList(rawS);
 
-    if (effectiveTd.isEmpty) {
-      if (bList.isNotEmpty || cList.isNotEmpty || sList.isNotEmpty) {
-        final List<TeachingDetails> syn = [];
-        final bSafe = bList.isNotEmpty ? bList : [0];
-        final cSafe = cList.isNotEmpty ? cList : [0];
-        final sSafe = sList.isNotEmpty ? sList : [0];
-        for (final b in bSafe) {
-          for (final c in cSafe) {
-            for (final s in sSafe) {
-              syn.add(TeachingDetails(
-                boardId: b > 0 ? b : null,
-                classId: c > 0 ? c : null,
-                subjectId: s > 0 ? s : null,
-              ));
-            }
-          }
-        }
-        effectiveTd = syn;
-      }
-    } else {
-      // Also ensure any classes or subjects from raw lists not yet represented are preserved
-      final existingClassIds = effectiveTd.map((e) => e.classId).whereType<int>().toSet();
-      final existingSubjectIds = effectiveTd.map((e) => e.subjectId).whereType<int>().toSet();
-      int? defaultBoard;
-      for (final e in effectiveTd) {
-        if (e.boardId != null) {
-          defaultBoard = e.boardId;
-          break;
-        }
-      }
-      defaultBoard ??= (bList.isNotEmpty ? bList.first : null);
-
-      final existingBoardIds = effectiveTd.map((e) => e.boardId).whereType<int>().toSet();
-      for (final b in bList) {
-        if (!existingBoardIds.contains(b)) {
-          effectiveTd.add(TeachingDetails(boardId: b, classId: cList.isNotEmpty ? cList.first : null, subjectId: sList.isNotEmpty ? sList.first : null));
-          existingBoardIds.add(b);
-        }
-      }
-      for (final c in cList) {
-        if (!existingClassIds.contains(c)) {
-          effectiveTd.add(TeachingDetails(boardId: defaultBoard, classId: c, subjectId: sList.isNotEmpty ? sList.first : null));
-          existingClassIds.add(c);
-        }
-      }
-      for (final s in sList) {
-        if (!existingSubjectIds.contains(s)) {
-          effectiveTd.add(TeachingDetails(boardId: defaultBoard, classId: cList.isNotEmpty ? cList.first : null, subjectId: s));
-          existingSubjectIds.add(s);
-        }
-      }
-    }
+    // Ids that only appear in the flat lists are kept on rows of their own: the
+    // lists don't say which class a subject belongs to, so don't guess.
+    final knownBoards = effectiveTd.map((e) => e.boardId).toSet();
+    final knownClasses = effectiveTd.map((e) => e.classId).toSet();
+    final knownSubjects = effectiveTd.map((e) => e.subjectId).toSet();
+    effectiveTd.addAll([
+      for (final b in bList)
+        if (knownBoards.add(b)) TeachingDetails(boardId: b),
+      for (final c in cList)
+        if (knownClasses.add(c)) TeachingDetails(classId: c),
+      for (final s in sList)
+        if (knownSubjects.add(s)) TeachingDetails(subjectId: s),
+    ]);
     final rawName = _pickValidName([
       json['teacher_name'],
       json['teacherName'],
@@ -339,7 +301,7 @@ class TutorProfileData {
           ?.toString(),
       instaLink: json['insta_link']?.toString(),
       whLink: json['wh_link']?.toString(),
-      email: json['email']?.toString(),
+      email: firstValidEmail([json['email'], userObj?['email']]),
       profilePicture: (json['profile_picture'] ??
               json['profile_image'] ??
               json['image'] ??

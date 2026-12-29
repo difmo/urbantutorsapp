@@ -1,3 +1,4 @@
+import 'package:urbantutorsapp/utils/email_utils.dart';
 // <keep your existing imports>
 import 'dart:convert';
 import 'dart:io';
@@ -19,6 +20,7 @@ import 'package:urbantutorsapp/screens/welcome/welcome_screen.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/app_log.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
+import 'package:urbantutorsapp/utils/teaching_catalog.dart';
 
 part 'tutor_profile_form_state.dart';
 part 'tutor_profile_form_actions.dart';

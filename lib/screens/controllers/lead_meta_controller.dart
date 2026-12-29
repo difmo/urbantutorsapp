@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/services/lead_meta_service.dart';
+import 'package:urbantutorsapp/utils/teaching_catalog.dart';
 
 class LeadMetaController extends GetxController {
   final LeadMetaService _service = LeadMetaService();
@@ -16,63 +17,103 @@ class LeadMetaController extends GetxController {
   final isFetchingChapterDetails = false.obs;
   final error = ''.obs;
 
-  Future<void> loadClasses(int boardId) async {
-    await loadClassesForBoards([boardId]);
-  }
+  // Only the latest request may publish its result: a slow response for a
+  // previously selected board or class must not replace the current list.
+  int _classesRequest = 0;
+  int _subjectsRequest = 0;
 
-  Future<void> loadClassesForBoards(List<int> boardIds) async {
-    final validIds = boardIds.where((b) => b > 0).toSet().toList();
-    if (validIds.isEmpty) return;
+  Future<void> loadClasses(int boardId) async {
+    if (boardId <= 0) return;
+    final request = ++_classesRequest;
     try {
       error.value = '';
       isFetchingClasses.value = true;
-      final results = await Future.wait(
-        validIds.map((b) => _service.getClassesByBoard(b).catchError((_) => <LeadClass>[])),
-      );
-      final Map<int, LeadClass> merged = {};
-      for (final list in results) {
-        for (final c in list) {
-          merged[c.classId] = c;
-        }
-      }
-      classes.assignAll(merged.values.toList());
-      debugPrint('Fetched classes for boards $validIds: ${classes.length}');
+      final list = await _service.getClassesByBoard(boardId);
+      if (request == _classesRequest) classes.assignAll(list);
     } catch (e) {
-      error.value = e.toString();
+      if (request == _classesRequest) {
+        classes.clear();
+        error.value = e.toString();
+      }
     } finally {
-      isFetchingClasses.value = false;
+      if (request == _classesRequest) isFetchingClasses.value = false;
     }
   }
 
-  Future<void> loadSubjects1({required List<int> selClassIds,required List<int> selBoardIds}) async {
+  /// Loads the classes of [boardIds] and the subjects of [classIds] into
+  /// [classes] and [subjects]. Returns null if anything could not be loaded.
+  Future<TeachingCatalog?> loadTeachingCatalog({
+    required List<int> boardIds,
+    required List<int> classIds,
+  }) async {
+    final boards = boardIds.toSet();
+    final wanted = classIds.toSet();
+    final classesRequest = ++_classesRequest;
+    final subjectsRequest = ++_subjectsRequest;
     try {
       error.value = '';
+      isFetchingClasses.value = true;
       isFetchingSubjects.value = true;
-      subjects.clear();
-      subjects.assignAll(await _service.getSubjectsByClassAndBoard1(
-          selBoardIds: selBoardIds, selClassIds: selClassIds));
-      debugPrint('Fetched subjects: ${subjects.toList()}');
+      final loadedClasses = <LeadClass>[];
+      for (final b in boards) {
+        loadedClasses.addAll(await _service.getClassesByBoard(b));
+      }
+      final loadedSubjects = await _service.getSubjectsForClasses(
+          loadedClasses.where((c) => wanted.contains(c.classId)));
+      if (classesRequest == _classesRequest) classes.assignAll(loadedClasses);
+      if (subjectsRequest == _subjectsRequest) {
+        subjects.assignAll(loadedSubjects);
+      }
+      return TeachingCatalog(
+        boardIds: boards,
+        classIds: wanted,
+        classes: loadedClasses,
+        subjects: loadedSubjects,
+      );
     } catch (e) {
+      debugPrint('Failed to load classes/subjects: $e');
       error.value = e.toString();
+      return null;
     } finally {
-      isFetchingSubjects.value = false;
+      if (classesRequest == _classesRequest) isFetchingClasses.value = false;
+      if (subjectsRequest == _subjectsRequest) isFetchingSubjects.value = false;
     }
   }
 
   Future<void> loadSubjects(
       {required int classId, required int boardId}) async {
+    final request = ++_subjectsRequest;
     try {
       error.value = '';
       isFetchingSubjects.value = true;
       subjects.clear();
-      subjects.assignAll(await _service.getSubjectsByClassAndBoard(
-          classId: classId, boardId: boardId));
-      debugPrint('Fetched subjects: ${subjects.toList()}');
+      final list = await _service.getSubjectsByClassAndBoard(
+          classId: classId, boardId: boardId);
+      if (request == _subjectsRequest) subjects.assignAll(list);
     } catch (e) {
-      error.value = e.toString();
+      if (request == _subjectsRequest) error.value = e.toString();
     } finally {
-      isFetchingSubjects.value = false;
+      if (request == _subjectsRequest) isFetchingSubjects.value = false;
     }
+  }
+
+  /// The subject to save for a class: [currentId] if the class has it,
+  /// otherwise the class's subject called [name], otherwise null.
+  /// Throws if the class's subjects can't be loaded.
+  Future<int?> subjectForClass({
+    required int boardId,
+    required int classId,
+    required int currentId,
+    required String name,
+  }) async {
+    final list = await _service.getSubjectsByClassAndBoard(
+        classId: classId, boardId: boardId);
+    if (list.any((s) => s.subjectId == currentId)) return currentId;
+    final wanted = name.trim().toLowerCase();
+    if (wanted.isEmpty) return null;
+    return list
+        .firstWhereOrNull((s) => s.subjectName.trim().toLowerCase() == wanted)
+        ?.subjectId;
   }
 
   Future<void> loadChapters(

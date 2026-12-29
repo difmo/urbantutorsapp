@@ -207,6 +207,7 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
           controller: _emailCtrl,
           icon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
+          validator: validateEmail,
         ),
       ],
     );
@@ -241,38 +242,13 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
                   }
                 }
               });
-              if (_selBoardIds.isNotEmpty) {
-                await _leadMeta.loadClassesForBoards(_selBoardIds);
-                for (final c in _leadMeta.classes) {
-                  if (c.className.isNotEmpty) {
-                    _knownClassNames[c.classId] = c.className;
-                  }
-                }
-                final validClassIds =
-                    _leadMeta.classes.map((c) => c.classId).toSet();
-                _selClassIds.removeWhere((id) => !validClassIds.contains(id));
-
-                if (_selClassIds.isNotEmpty) {
-                  await _leadMeta.loadSubjects1(
-                      selClassIds: _selClassIds, selBoardIds: _selBoardIds);
-                  final validSubjectIds =
-                      _leadMeta.subjects.map((s) => s.subjectId).toSet();
-                  if (validSubjectIds.isNotEmpty) {
-                    _selSubjectIds.removeWhere((id) =>
-                        !validSubjectIds.contains(id) &&
-                        !_knownSubjectNames.containsKey(id));
-                  }
-                } else {
+              if (_selBoardIds.isEmpty) {
+                setState(() {
+                  _selClassIds.clear();
                   _selSubjectIds.clear();
-                  _leadMeta.subjects.clear();
-                }
-                if (mounted) setState(() {});
+                });
               } else {
-                _selClassIds.clear();
-                _selSubjectIds.clear();
-                _leadMeta.classes.clear();
-                _leadMeta.subjects.clear();
-                if (mounted) setState(() {});
+                await _syncTeaching();
               }
             }
           },
@@ -288,9 +264,7 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
               Get.snackbar('Notice', 'Please select a Board first');
               return;
             }
-            if (_leadMeta.classes.isEmpty) {
-              await _leadMeta.loadClassesForBoards(_selBoardIds);
-            }
+            if (await _syncTeaching() == null) return;
             if (!mounted) return;
             final picked = await _showMultiSelect(
               context,
@@ -303,41 +277,8 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
                 _selClassIds
                   ..clear()
                   ..addAll(picked);
-                final opts = _classOptions();
-                for (final id in picked) {
-                  final found = opts.firstWhereOrNull((c) => c.id == id);
-                  if (found != null && found.label.isNotEmpty) {
-                    _knownClassNames[id] = found.label;
-                  } else {
-                    final metaFound = _leadMeta.classes
-                        .firstWhereOrNull((c) => c.classId == id);
-                    if (metaFound != null && metaFound.className.isNotEmpty) {
-                      _knownClassNames[id] = metaFound.className;
-                    }
-                  }
-                }
               });
-              if (_selBoardIds.isNotEmpty && _selClassIds.isNotEmpty) {
-                await _leadMeta.loadSubjects1(
-                    selClassIds: _selClassIds, selBoardIds: _selBoardIds);
-                for (final s in _leadMeta.subjects) {
-                  if (s.subjectName.isNotEmpty) {
-                    _knownSubjectNames[s.subjectId] = s.subjectName;
-                  }
-                }
-                final validSubjectIds =
-                    _leadMeta.subjects.map((s) => s.subjectId).toSet();
-                if (validSubjectIds.isNotEmpty) {
-                  _selSubjectIds.removeWhere((id) =>
-                      !validSubjectIds.contains(id) &&
-                      !_knownSubjectNames.containsKey(id));
-                }
-                if (mounted) setState(() {});
-              } else {
-                _selSubjectIds.clear();
-                _leadMeta.subjects.clear();
-                if (mounted) setState(() {});
-              }
+              await _syncTeaching();
             }
           },
         ),
@@ -371,20 +312,17 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
               ),
               barrierDismissible: false,
             );
+            final TeachingCatalog? catalog;
             try {
-              if (_selBoardIds.isNotEmpty && _selClassIds.isNotEmpty) {
-                await _leadMeta.loadSubjects1(
-                    selClassIds: _selClassIds, selBoardIds: _selBoardIds);
-                for (final s in _leadMeta.subjects) {
-                  if (s.subjectName.isNotEmpty) {
-                    _knownSubjectNames[s.subjectId] = s.subjectName;
-                  }
-                }
-              }
+              catalog = await _syncTeaching(silent: true);
             } finally {
               if (Get.isDialogOpen == true) {
                 Get.back();
               }
+            }
+            if (catalog == null) {
+              _teachingLoadFailed();
+              return;
             }
             if (!mounted) return;
             final picked = await _showMultiSelect(
@@ -398,19 +336,6 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
                 _selSubjectIds
                   ..clear()
                   ..addAll(picked);
-                final opts = _subjectOptions();
-                for (final id in picked) {
-                  final found = opts.firstWhereOrNull((s) => s.id == id);
-                  if (found != null && found.label.isNotEmpty) {
-                    _knownSubjectNames[id] = found.label;
-                  } else {
-                    final foundMeta = _leadMeta.subjects
-                        .firstWhereOrNull((s) => s.subjectId == id);
-                    if (foundMeta != null && foundMeta.subjectName.isNotEmpty) {
-                      _knownSubjectNames[id] = foundMeta.subjectName;
-                    }
-                  }
-                }
               });
             }
           },

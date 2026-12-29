@@ -342,15 +342,7 @@ abstract class _TutorProfileFormScreenPersonalSections
           borderSide: BorderSide(color: primary, width: 2),
         ),
       ),
-      validator: (v) {
-        if (v == null || v.trim().isEmpty) {
-          return 'Email is required';
-        }
-        if (!_isValidEmail(v.trim())) {
-          return 'Enter a valid email';
-        }
-        return null;
-      },
+      validator: validateEmail,
     );
   }
 

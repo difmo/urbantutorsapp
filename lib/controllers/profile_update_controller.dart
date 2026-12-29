@@ -228,47 +228,16 @@ class ProfileUpdateController extends GetxController {
           }
         }
 
-        // Merge teaching details: server items + cached/previous items so no classes or subjects are ever lost
-        final List<dynamic> mergedTdList = [];
-        final Set<String> seenCombos = {};
-        void addTdItem(dynamic item) {
-          if (item == null) return;
-          int? bId, cId, sId;
-          if (item is TeachingDetails) {
-            bId = item.boardId;
-            cId = item.classId;
-            sId = item.subjectId;
-          } else if (item is Map) {
-            bId = item['board_id'] is int ? item['board_id'] : int.tryParse(item['board_id']?.toString() ?? '');
-            cId = item['class_id'] is int ? item['class_id'] : int.tryParse(item['class_id']?.toString() ?? '');
-            sId = item['subject_id'] is int ? item['subject_id'] : int.tryParse(item['subject_id']?.toString() ?? '');
+        // The server's teaching details win: merging in the copy kept on this
+        // phone would bring back classes and subjects the tutor has removed.
+        // That copy is only used when the server returns no subjects at all.
+        final hasServerSubjects = response.data!.teachingDetails
+            .any((e) => (e.subjectId ?? 0) > 0);
+        if (!hasServerSubjects) {
+          final cachedTd = await StorageService.getTeachingDetails();
+          if (cachedTd != null && cachedTd.isNotEmpty) {
+            json['teaching_details'] = cachedTd;
           }
-          final key = '$bId-$cId-$sId';
-          if (!seenCombos.contains(key)) {
-            seenCombos.add(key);
-            mergedTdList.add(item is TeachingDetails ? item.toJson() : item);
-          }
-        }
-
-        if (json['teaching_details'] is List) {
-          for (final item in json['teaching_details']) {
-            addTdItem(item);
-          }
-        }
-        final cachedTd = await StorageService.getTeachingDetails();
-        if (cachedTd != null) {
-          for (final item in cachedTd) {
-            addTdItem(item);
-          }
-        }
-        if (tutorprofileData.value != null && tutorprofileData.value!.teachingDetails.isNotEmpty) {
-          for (final item in tutorprofileData.value!.teachingDetails) {
-            addTdItem(item);
-          }
-        }
-
-        if (mergedTdList.isNotEmpty) {
-          json['teaching_details'] = mergedTdList;
         }
 
         tutorprofileData.value = TutorProfileData.fromJson(json);

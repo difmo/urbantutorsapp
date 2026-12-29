@@ -58,40 +58,13 @@ abstract class _TutorProfileFormScreenTeachingSections
                   _boardError = false;
                 });
 
-                if (_selBoardIds.isNotEmpty) {
-                  await _leadMeta.loadClassesForBoards(_selBoardIds);
-                  for (final c in _leadMeta.classes) {
-                    if (c.className.isNotEmpty) {
-                      _knownClassNames[c.classId] = c.className;
-                    }
-                  }
-                  final validClassIds =
-                      _leadMeta.classes.map((c) => c.classId).toSet();
-                  _selClassIds.removeWhere((id) => !validClassIds.contains(id));
-
-                  if (_selClassIds.isNotEmpty) {
-                    await _leadMeta.loadSubjects1(
-                      selBoardIds: _selBoardIds,
-                      selClassIds: _selClassIds,
-                    );
-                    final validSubjectIds =
-                        _leadMeta.subjects.map((s) => s.subjectId).toSet();
-                    if (validSubjectIds.isNotEmpty) {
-                      _selSubjectIds.removeWhere((id) =>
-                          !validSubjectIds.contains(id) &&
-                          !_knownSubjectNames.containsKey(id));
-                    }
-                  } else {
+                if (_selBoardIds.isEmpty) {
+                  setState(() {
+                    _selClassIds.clear();
                     _selSubjectIds.clear();
-                    _leadMeta.subjects.clear();
-                  }
-                  if (mounted) setState(() {});
+                  });
                 } else {
-                  _selClassIds.clear();
-                  _selSubjectIds.clear();
-                  _leadMeta.classes.clear();
-                  _leadMeta.subjects.clear();
-                  if (mounted) setState(() {});
+                  await _syncTeaching();
                 }
               }
             },
@@ -127,9 +100,7 @@ abstract class _TutorProfileFormScreenTeachingSections
             icon: Icons.class_outlined,
             selectedNames: _labelsFor(
               _selClassIds,
-              _leadMeta.classes
-                  .map((c) => OptionInt(c.classId, c.className))
-                  .toList(),
+              _classOptions(),
               fallbackNames: _knownClassNames,
             ),
             primary: primary,
@@ -142,19 +113,8 @@ abstract class _TutorProfileFormScreenTeachingSections
                 );
                 return;
               }
-              if (_leadMeta.classes.isEmpty) {
-                await _leadMeta.loadClassesForBoards(_selBoardIds);
-              }
-
-              final optionsMap = <int, OptionInt>{};
-              for (final c in _leadMeta.classes) {
-                optionsMap[c.classId] = OptionInt(c.classId, c.className);
-              }
-              for (final entry in _knownClassNames.entries) {
-                optionsMap.putIfAbsent(
-                    entry.key, () => OptionInt(entry.key, entry.value));
-              }
-              final options = optionsMap.values.toList();
+              if (await _syncTeaching() == null) return;
+              final options = _classOptions();
 
               if (!context.mounted) return;
 
@@ -169,38 +129,10 @@ abstract class _TutorProfileFormScreenTeachingSections
                   _selClassIds
                     ..clear()
                     ..addAll(picked);
-                  for (final id in picked) {
-                    final found = options.firstWhereOrNull((c) => c.id == id);
-                    if (found != null && found.label.isNotEmpty) {
-                      _knownClassNames[id] = found.label;
-                    }
-                  }
                   _classError = false;
                 });
 
-                if (_selBoardIds.isNotEmpty && _selClassIds.isNotEmpty) {
-                  await _leadMeta.loadSubjects1(
-                    selBoardIds: _selBoardIds,
-                    selClassIds: _selClassIds,
-                  );
-                  for (final s in _leadMeta.subjects) {
-                    if (s.subjectName.isNotEmpty) {
-                      _knownSubjectNames[s.subjectId] = s.subjectName;
-                    }
-                  }
-                  final validSubjectIds =
-                      _leadMeta.subjects.map((s) => s.subjectId).toSet();
-                  if (validSubjectIds.isNotEmpty) {
-                    _selSubjectIds.removeWhere((id) =>
-                        !validSubjectIds.contains(id) &&
-                        !_knownSubjectNames.containsKey(id));
-                  }
-                  if (mounted) setState(() {});
-                } else {
-                  _selSubjectIds.clear();
-                  _leadMeta.subjects.clear();
-                  if (mounted) setState(() {});
-                }
+                await _syncTeaching();
               }
             },
           ),
@@ -230,12 +162,7 @@ abstract class _TutorProfileFormScreenTeachingSections
             icon: Icons.menu_book_outlined,
             selectedNames: _labelsFor(
               _selSubjectIds,
-              _leadMeta.subjects
-                  .map((s) => OptionInt(
-                        s.subjectId,
-                        s.subjectName,
-                      ))
-                  .toList(),
+              _subjectOptions(),
               fallbackNames: _knownSubjectNames,
             ),
             primary: primary,
@@ -267,46 +194,20 @@ abstract class _TutorProfileFormScreenTeachingSections
                 ),
                 barrierDismissible: false,
               );
+              final TeachingCatalog? catalog;
               try {
-                await _leadMeta.loadSubjects1(
-                  selBoardIds: _selBoardIds,
-                  selClassIds: _selClassIds,
-                );
-                for (final s in _leadMeta.subjects) {
-                  if (s.subjectName.isNotEmpty) {
-                    _knownSubjectNames[s.subjectId] = s.subjectName;
-                  }
-                }
+                catalog = await _syncTeaching(silent: true);
               } finally {
                 if (Get.isDialogOpen == true) {
                   Get.back();
                 }
               }
 
-              final optionsMap = <int, OptionInt>{};
-              for (final s in _leadMeta.subjects) {
-                if (s.subjectName.trim().isEmpty) continue;
-                String label = s.subjectName;
-                if (s.classId != null &&
-                    s.classId! > 0 &&
-                    _selClassIds.length > 1) {
-                  final cName = _knownClassNames[s.classId!] ??
-                      _leadMeta.classes
-                          .firstWhereOrNull((c) => c.classId == s.classId!)
-                          ?.className;
-                  if (cName != null && cName.isNotEmpty) {
-                    label = '${s.subjectName} ($cName)';
-                  }
-                }
-                optionsMap[s.subjectId] = OptionInt(s.subjectId, label);
+              if (catalog == null) {
+                _teachingLoadFailed();
+                return;
               }
-              for (final entry in _knownSubjectNames.entries) {
-                if (entry.value.trim().isNotEmpty) {
-                  optionsMap.putIfAbsent(entry.key,
-                      () => OptionInt(entry.key, entry.value.trim()));
-                }
-              }
-              final options = optionsMap.values.toList();
+              final options = _subjectOptions();
 
               if (!context.mounted) return;
 
@@ -321,19 +222,6 @@ abstract class _TutorProfileFormScreenTeachingSections
                   _selSubjectIds
                     ..clear()
                     ..addAll(picked);
-                  for (final id in picked) {
-                    final found = options.firstWhereOrNull((s) => s.id == id);
-                    if (found != null && found.label.isNotEmpty) {
-                      _knownSubjectNames[id] = found.label;
-                    } else {
-                      final metaFound = _leadMeta.subjects
-                          .firstWhereOrNull((s) => s.subjectId == id);
-                      if (metaFound != null &&
-                          metaFound.subjectName.isNotEmpty) {
-                        _knownSubjectNames[id] = metaFound.subjectName;
-                      }
-                    }
-                  }
                   _subjectError = false;
                 });
               }
