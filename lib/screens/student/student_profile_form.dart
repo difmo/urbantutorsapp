@@ -1,9 +1,9 @@
-
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/widgets/locality_field.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/models/profile_modals/student_profile_request_modal.dart';
@@ -11,9 +11,9 @@ import 'package:urbantutorsapp/screens/controllers/lead_meta_controller.dart'
     show LeadMetaController;
 import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
-import 'dart:developer' as dev;
 
 import 'package:urbantutorsapp/utils/app_log.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 
 class StudentProfileFormScreen extends StatefulWidget {
@@ -25,8 +25,19 @@ class StudentProfileFormScreen extends StatefulWidget {
 }
 
 class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
-  final TextEditingController nameController = TextEditingController();
-  final TextEditingController emailController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  /// The account being set up. Shown only: this form doesn't save them.
+  String get _name {
+    final saved = profileUpdateController.studentprofileData.value?.studentName;
+    return pickName([saved, StorageService.cachedUserName], fallback: '');
+  }
+
+  String get _mobile {
+    final m = profileUpdateController.studentprofileData.value?.mobile ?? '';
+    return m == '0000000000' ? '' : m;
+  }
+
   final TextEditingController localityController = TextEditingController();
   final TextEditingController remarkController = TextEditingController();
   final TextEditingController priceController = TextEditingController();
@@ -55,22 +66,11 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
 
   bool _overlayLoading = false;
 
-  // Capitalize helpers
-  String _capitalizeEach(String text) {
-    return text.split(' ').map((word) {
-      if (word.isEmpty) return '';
-      return word[0].toUpperCase() + word.substring(1);
-    }).join(' ');
-  }
-
-
   @override
   void dispose() {
     for (final w in _workers) {
       w.dispose();
     }
-    nameController.dispose();
-    emailController.dispose();
     localityController.dispose();
     remarkController.dispose();
     priceController.dispose();
@@ -82,17 +82,9 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
   @override
   void initState() {
     super.initState();
-    debugPrint("dinesh");
     _workers.add(ever(profileUpdateController.studentprofileData, (student) {
       AppLog.i('[UI] studentprofileData changed');
       if (student != null) {
-        nameController.text = student.studentName ?? '';
-        // If email field contains phone (common in this app's messy data), show it
-        // Or prefer mobile if strictly separated. Model maps them.
-        emailController.text = (student.mobile != "0000000000")
-            ? student.mobile ?? ''
-            : student.email ?? '';
-        
         priceController.text = student.price?.toString() ?? '';
         localityController.text = student.location ?? '';
         remarkController.text = student.remark ?? '';
@@ -103,20 +95,24 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
           selectedSubjectId = student.subjectId;
           selectedState = student.state;
           final rawId = (student.idType ?? '').trim();
-          if (rawId.toLowerCase() == 'voterid' || rawId.toLowerCase() == 'voter id' || rawId.toLowerCase() == 'voter') {
+          if (rawId.toLowerCase() == 'voterid' ||
+              rawId.toLowerCase() == 'voter id' ||
+              rawId.toLowerCase() == 'voter') {
             selectedIdType = 'Voter ID';
           } else {
-            selectedIdType = const ["Aadhar", "PAN", "Voter ID"].contains(rawId) ? rawId : null;
+            selectedIdType = const ["Aadhar", "PAN", "Voter ID"].contains(rawId)
+                ? rawId
+                : null;
           }
         });
 
         // Trigger cascade loads
         if (selectedBoardId != null) {
-           _leadMetaController.loadClasses(selectedBoardId!);
-           if (selectedClassId != null) {
-               _leadMetaController.loadSubjects(
-                   classId: selectedClassId!, boardId: selectedBoardId!);
-           }
+          _leadMetaController.loadClasses(selectedBoardId!);
+          if (selectedClassId != null) {
+            _leadMetaController.loadSubjects(
+                classId: selectedClassId!, boardId: selectedBoardId!);
+          }
         }
       }
     }));
@@ -177,8 +173,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
   void _showPickerOptions(String type) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
@@ -205,25 +200,26 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
   }
 
   Future<void> onSavePressed() async {
+    if (!_formKey.currentState!.validate()) return;
     String? userIdd = await StorageService.getUserId();
     // Basic guard
     if (selectedBoardId == null) {
-      Get.snackbar('Missing info', 'Please select a Board');
+      notify('Missing info', 'Please select a Board');
       return;
     }
     if (selectedClassId == null) {
-      Get.snackbar('Missing info', 'Please select a Class');
+      notify('Missing info', 'Please select a Class');
       return;
     }
     if (!_leadMetaController.subjects
         .any((s) => s.subjectId == selectedSubjectId)) {
-      Get.snackbar('Missing info', 'Please select a Subject');
+      notify('Missing info', 'Please select a Subject');
       return;
     }
 
     final userId = int.tryParse(userIdd ?? '');
     if (userId == null) {
-      Get.snackbar('Please log in again', 'We could not find your account.');
+      notify('Please log in again', 'We could not find your account.');
       return;
     }
 
@@ -239,10 +235,11 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
         courseId: selectedClassId!, // mapping "Class" -> courseId
         subjectId: selectedSubjectId!,
         price: (double.tryParse(priceController.text.trim()) ?? 300.0)
-                .clamp(300.0, double.infinity),
+            .clamp(300.0, double.infinity),
         location: localityController.text.trim(),
         state: selectedState ?? "",
-        idType: (selectedIdType == 'Voter ID' || selectedIdType?.toLowerCase() == 'voter id')
+        idType: (selectedIdType == 'Voter ID' ||
+                selectedIdType?.toLowerCase() == 'voter id')
             ? 'VoterID'
             : (selectedIdType ?? ""),
         remark: remarkController.text.trim(),
@@ -253,7 +250,7 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
 
       await profileUpdateController.updateProfileForStudent(request);
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      notify('Error', e.toString());
     } finally {
       if (mounted) setState(() => _overlayLoading = false);
     }
@@ -261,364 +258,127 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Student Profile"),
-        backgroundColor: Theme.of(context).primaryColor,
-      ),
-      body: Stack(
-        children: [
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Stack(
-                        children: [
-                          CircleAvatar(
-                            radius: 40,
-                            backgroundImage: _profileImage != null
-                                ? FileImage(File(_profileImage!.path))
-                                : null,
-                            backgroundColor: Colors.grey.shade300,
-                            child: _profileImage == null
-                                ? const Icon(Icons.person,
-                                    size: 50, color: Colors.white)
-                                : null,
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: InkWell(
-                              onTap: () => _showPickerOptions("profile"),
-                              child: const CircleAvatar(
-                                radius: 14,
-                                backgroundColor: Colors.blue,
-                                child: Icon(Icons.camera_alt,
-                                    size: 16, color: Colors.white),
-                              ),
-                            ),
-                          )
-                        ],
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: nameController,
-                          onChanged: (val) {
-                            final formatted = _capitalizeEach(val);
-                            if (formatted != val) {
-                              // prevent endless loop
-                              final cursorPos = nameController.selection;
-                              nameController.value = TextEditingValue(
-                                text: formatted,
-                                selection: cursorPos.copyWith(
-                                  baseOffset: formatted.length,
-                                  extentOffset: formatted.length,
-                                ),
-                              );
-                            }
-                          },
-                          onEditingComplete: () {
-                            final formatted =
-                                _capitalizeEach(nameController.text);
-                            nameController.text = formatted;
-                          },
-                          textCapitalization: TextCapitalization.words,
-                          decoration:
-                              const InputDecoration(labelText: "Full Name"),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  TextField(
-                      controller: emailController,
-                      decoration:
-                          const InputDecoration(labelText: "Email / Mobile")),
-                  const SizedBox(height: 16),
-// LOCALITY (Autocomplete with POST search)
-                  LocalityField(
-                    controller: localityController,
-                    location: _locationController,
-                    icon: const Icon(Icons.location_on_outlined),
-                    decoration: (suffix) => InputDecoration(
-                      labelText: 'Locality',
-                      hintText: 'Type your city or area',
-                      suffixIcon: suffix,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Obx(() {
-                    final boards = _masterDataController
-                            .masterData.value?.data.boardLead ??
-                        [];
-                    dev.log('[UI] Boards count: ${boards.length}',
-                        name: 'StudentProfile');
-
-                    return DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: "Board",
-                        suffixIcon: Obx(
-                            () => _leadMetaController.isFetchingClasses.value
-                                ? const Padding(
-                                    padding: EdgeInsets.all(12.0),
-                                    child: SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2)),
-                                  )
-                                : const SizedBox.shrink()),
-                      ),
-                      // Dropdowns throw if the value isn't one of the items.
-                      initialValue: boards.any((b) => b.boardId == selectedBoardId)
-                          ? selectedBoardId
-                          : null,
-                      items: boards
-                          .map((b) => DropdownMenuItem<int>(
-                                value: b.boardId,
-                                child: Text(b.boardLabel.toString()),
-                              ))
-                          .toList(),
-                      onChanged: (val) {
-                        dev.log('[UI] Board changed → $val',
-                            name: 'StudentProfile');
-                        setState(() {
-                          selectedBoardId = val;
-                          selectedClassId = null;
-                          selectedSubjectId = null;
-                        });
-                        if (val != null) {
-                          _leadMetaController.loadClasses(val);
-                        }
-                      },
-                    );
-                  }),
-                  const SizedBox(height: 16),
-
-                  const SizedBox(height: 16),
-                  // CLASS
-                  Obx(() {
-                    final classItems = _leadMetaController.classes;
-                    dev.log('[UI] Classes count: ${classItems.length}',
-                        name: 'StudentProfile');
-
-                    return DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: "Class",
-                        suffixIcon: _leadMetaController.isFetchingClasses.value
-                            ? const Padding(
-                                padding: EdgeInsets.all(12.0),
-                                child: SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2)),
-                              )
-                            : null,
-                      ),
-                      initialValue:
-                          classItems.any((c) => c.classId == selectedClassId)
-                              ? selectedClassId
-                              : null,
-                      items: classItems
-                          .map((c) => DropdownMenuItem(
-                              value: c.classId, child: Text(c.className)))
-                          .toList(),
-                      onChanged: (selectedBoardId == null)
-                          ? null
-                          : (val) {
-                              dev.log('[UI] Class changed → $val',
-                                  name: 'StudentProfile');
-                              setState(() {
-                                selectedClassId = val;
-                                selectedSubjectId = null;
-                              });
-                              if (val != null && selectedBoardId != null) {
-                                _leadMetaController.loadSubjects(
-                                    classId: val, boardId: selectedBoardId!);
-                              }
-                            },
-                    );
-                  }),
-                  const SizedBox(height: 16),
-
-                  // SUBJECT
-                  Obx(() {
-                    final subjectItems = _leadMetaController.subjects;
-                    dev.log('[UI] Subjects count: ${subjectItems.length}',
-                        name: 'StudentProfile');
-                    return DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: "Subject",
-                        suffixIcon: _leadMetaController.isFetchingSubjects.value
-                            ? const Padding(
-                                padding: EdgeInsets.all(12.0),
-                                child: SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2)),
-                              )
-                            : null,
-                      ),
-                      initialValue:
-                          subjectItems.any((x) => x.subjectId == selectedSubjectId)
-                              ? selectedSubjectId
-                              : null,
-                      items: subjectItems
-                          .map((s) => DropdownMenuItem(
-                              value: s.subjectId, child: Text(s.subjectName)))
-                          .toList(),
-                      onChanged:
-                          (selectedClassId == null || selectedBoardId == null)
-                              ? null
-                              : (val) {
-                                  dev.log('[UI] Subject changed → $val',
-                                      name: 'StudentProfile');
-                                  setState(() => selectedSubjectId = val);
-                                },
-                    );
-                  }),
-
-                  const SizedBox(height: 16),
-
-                  // State
-                  DropdownButtonFormField<String>(
-                      isExpanded: true,
-                    decoration: const InputDecoration(labelText: "State"),
-                    initialValue: _kStates.contains(selectedState) ? selectedState : null,
-                    items: _kStates
-                        .map((st) =>
-                            DropdownMenuItem(value: st, child: Text(st)))
-                        .toList(),
-                    onChanged: (val) => setState(() => selectedState = val),
-                  ),
-                  const SizedBox(height: 16),
-
-                  TextField(
-                    controller: priceController,
-                    decoration:
-                        const InputDecoration(labelText: "Budget (Min ₹300)"),
-                    keyboardType: TextInputType.number,
-                  ),
-                  const SizedBox(height: 16),
-
-                  DropdownButtonFormField<String>(
-                      isExpanded: true,
-                    decoration: const InputDecoration(labelText: "ID Type"),
-                    initialValue: const ["Aadhar", "PAN", "Voter ID"]
-                            .contains(selectedIdType)
-                        ? selectedIdType
-                        : null,
-                    items: const ["Aadhar", "PAN", "Voter ID"]
-                        .map((id) =>
-                            DropdownMenuItem(value: id, child: Text(id)))
-                        .toList(),
-                    onChanged: (val) => setState(() => selectedIdType = val),
-                  ),
-                  const SizedBox(height: 16),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _idUploadBox("Front ID", _frontIdImage, "front"),
-                      _idUploadBox("Back ID", _backIdImage, "back"),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  TextField(
-                      controller: remarkController,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: "Remarks")),
-                  const SizedBox(height: 24),
-
-                  Center(
-                    child: ElevatedButton(
-                        onPressed: onSavePressed,
-                        child: const Text("Save Profile")),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Loader Overlay
-          if (_overlayLoading)
-            Container(
-              color: Colors.black.withValues(alpha: 0.25),
-              child: const Center(child: CircularProgressIndicator()),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _idUploadBox(String label, XFile? file, String type) {
-    return Column(
+    ImageProvider? file(XFile? f) => f == null ? null : FileImage(File(f.path));
+    return FormPage(
+      title: 'Set up your profile',
+      formKey: _formKey,
+      busy: _overlayLoading,
+      action: 'Save profile',
+      onAction: onSavePressed,
       children: [
-        Text(label),
-        const SizedBox(height: 6),
-        GestureDetector(
-          onTap: () => _showPickerOptions(type),
-          child: Container(
-            width: 120,
-            height: 100,
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: file == null
-                ? const Icon(Icons.image, size: 40, color: Colors.black54)
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.file(File(file.path), fit: BoxFit.cover),
-                  ),
+        PhotoField(
+            image: file(_profileImage),
+            name: _name,
+            onTap: () => _showPickerOptions('profile')),
+        Text(Fmt.title(_name),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium),
+        Text(_mobile,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 24),
+        FormSection('What are you studying?', children: [
+          Obx(() => AppSelect<int>(
+                'Board',
+                value: selectedBoardId,
+                options: {
+                  for (final b in _masterDataController
+                          .masterData.value?.data.boardLead ??
+                      [])
+                    b.boardId: '${b.boardLabel}'
+                },
+                onChanged: (v) {
+                  setState(() {
+                    selectedBoardId = v;
+                    selectedClassId = null;
+                    selectedSubjectId = null;
+                  });
+                  if (v != null) _leadMetaController.loadClasses(v);
+                },
+              )),
+          Obx(() => AppSelect<int>(
+                'Class',
+                value: selectedClassId,
+                busy: _leadMetaController.isFetchingClasses.value,
+                waitingFor: selectedBoardId == null ? 'a board' : null,
+                options: {
+                  for (final c in _leadMetaController.classes)
+                    c.classId: c.className
+                },
+                onChanged: (v) {
+                  setState(() {
+                    selectedClassId = v;
+                    selectedSubjectId = null;
+                  });
+                  if (v != null) {
+                    _leadMetaController.loadSubjects(
+                        classId: v, boardId: selectedBoardId!);
+                  }
+                },
+              )),
+          Obx(() => AppSelect<int>(
+                'Subject',
+                value: selectedSubjectId,
+                busy: _leadMetaController.isFetchingSubjects.value,
+                waitingFor: selectedClassId == null ? 'a class' : null,
+                options: {
+                  for (final s in _leadMetaController.subjects)
+                    s.subjectId: s.subjectName
+                },
+                onChanged: (v) => setState(() => selectedSubjectId = v),
+              )),
+          AppField(
+            'Budget per hour',
+            priceController,
+            prefix: '₹ ',
+            helper: 'At least ₹300',
+            keyboard: TextInputType.number,
+            digits: 5,
+            optional: true,
+            validator: (v) {
+              final n = int.tryParse((v ?? '').trim());
+              return (v ?? '').isEmpty || (n != null && n >= 300)
+                  ? null
+                  : 'Enter ₹300 or more';
+            },
           ),
-        ),
+        ]),
+        FormSection('Address', children: [
+          LocalityField(
+            controller: localityController,
+            location: _locationController,
+            decoration: (suffix) =>
+                InputDecoration(labelText: 'Locality', suffixIcon: suffix),
+          ),
+          AppSelect<String>('State',
+              value: selectedState,
+              optional: true,
+              options: sameLabels(indianStates),
+              onChanged: (v) => setState(() => selectedState = v)),
+        ]),
+        FormSection('Identity proof', children: [
+          AppSelect<String>('ID type',
+              value: selectedIdType,
+              optional: true,
+              options: sameLabels(const ['Aadhar', 'PAN', 'Voter ID']),
+              onChanged: (v) => setState(() => selectedIdType = v)),
+          Row(
+            children: [
+              Expanded(
+                  child: IdPhotoField('Front side',
+                      image: file(_frontIdImage),
+                      onTap: () => _showPickerOptions('front'))),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: IdPhotoField('Back side',
+                      image: file(_backIdImage),
+                      onTap: () => _showPickerOptions('back'))),
+            ],
+          ),
+          AppField('Remarks', remarkController,
+              lines: 3, optional: true, capitals: TextCapitalization.sentences),
+        ]),
       ],
     );
   }
 }
-
-const _kStates = <String>[
-                      "Andhra Pradesh",
-                      "Arunachal Pradesh",
-                      "Assam",
-                      "Bihar",
-                      "Chhattisgarh",
-                      "Goa",
-                      "Gujarat",
-                      "Haryana",
-                      "Himachal Pradesh",
-                      "Jharkhand",
-                      "Karnataka",
-                      "Kerala",
-                      "Madhya Pradesh",
-                      "Maharashtra",
-                      "Manipur",
-                      "Meghalaya",
-                      "Mizoram",
-                      "Nagaland",
-                      "Odisha",
-                      "Punjab",
-                      "Rajasthan",
-                      "Sikkim",
-                      "Tamil Nadu",
-                      "Telangana",
-                      "Tripura",
-                      "Uttar Pradesh",
-                      "Uttarakhand",
-                      "West Bengal",
-                      "Delhi",
-];

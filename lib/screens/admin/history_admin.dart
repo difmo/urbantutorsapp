@@ -1,258 +1,28 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:urbantutorsapp/controllers/lead_controller.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
-import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
-import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
-import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
-import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/widgets/admin_drawer.dart';
+import 'package:urbantutorsapp/controllers/lead_controller.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
+/// Figures about a bureau's coins and leads.
 class HistoryAdmin extends StatefulWidget {
   const HistoryAdmin({super.key});
 
   @override
-  State<HistoryAdmin> createState() => _TransactionAdmin();
+  State<HistoryAdmin> createState() => _HistoryAdminState();
 }
 
-class _TransactionAdmin extends State<HistoryAdmin> {
-  final _titleCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _descCtrl.dispose();
-    super.dispose();
-  }
-
-  // Controllers
-  final ProfileUpdateController _p = Get.isRegistered<ProfileUpdateController>()
-      ? Get.find<ProfileUpdateController>()
-      : Get.put(ProfileUpdateController());
-
-  final MasterDataController _master = Get.isRegistered<MasterDataController>()
-      ? Get.find<MasterDataController>()
-      : Get.put(MasterDataController());
-
-  late final CoinsController _c;
-
-  // Misc
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+class _HistoryAdminState extends State<HistoryAdmin> {
+  final LeadController _leads = Get.isRegistered<LeadController>()
+      ? Get.find<LeadController>()
+      : Get.put(LeadController());
+  final CoinsController _coins = Get.isRegistered<CoinsController>()
+      ? Get.find<CoinsController>()
+      : Get.put(CoinsController());
 
   @override
   void initState() {
     super.initState();
-
-    _c = Get.isRegistered<CoinsController>()
-        ? Get.find<CoinsController>()
-        : Get.put(CoinsController());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refreshAll());
-
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (_master.masterData.value == null) {
-        await _master.fetchMasterData();
-      }
-      if (_p.adminProfileData.value == null && !_p.isLoading.value) {
-        await _p.fetchProfileForAdmin();
-      }
-    });
-  }
-
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = AppColors.primaryColor;
-    final accent = AppColors.accentColor;
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      key: _scaffoldKey,
-      extendBodyBehindAppBar: false,
-      endDrawer: Admindrawer(),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        toolbarHeight: 76,
-        titleSpacing: 0,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light,
-          statusBarBrightness: Brightness.dark,
-        ),
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [primary, accent],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        title: Obx(() {
-          final loadingCoins = _c.loadingCoins.value || _c.loadingMyCoins.value;
-          final wallet = _c.myCoins.value;
-          final balanceNum = _toNum(wallet?.available);
-          final balanceText = balanceNum.toStringAsFixed(0);
-
-          final prof = _p.adminProfileData.value;
-          final name =
-              (prof?.tutorburoName ?? prof?.fullName)?.trim() ?? '';
-          final displayName =
-              name.isEmpty ? 'Bureau' : name.split(RegExp(r'\s+')).first;
-
-          if (loadingCoins && wallet == null && prof == null) {
-            return const SizedBox(
-              height: 24,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
-            );
-          }
-          return _Header(
-            primary: primary,
-            accent: accent,
-            initial: (displayName.isEmpty ? 'S' : displayName[0].toUpperCase()),
-            greeting: "Report",
-            name: displayName,
-            balance: balanceText,
-            onCoinTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CoinsStudentScreen()),
-              );
-            },
-          );
-        }),
-        actions: [
-          Builder(
-            builder: (ctx) => IconButton(
-              icon: const Icon(
-                Icons.menu,
-                color: Colors.white,
-                size: 45,
-              ),
-              onPressed: () => Scaffold.maybeOf(ctx)?.openEndDrawer(),
-            ),
-          ),
-        ],
-      ),
-      body: const _ReportBody(),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.primary,
-    required this.accent,
-    required this.onCoinTap,
-    required this.balance,
-    required this.initial,
-    required this.greeting,
-    required this.name,
-  });
-
-  final Color primary;
-  final Color accent;
-  final VoidCallback onCoinTap;
-  final String balance;
-
-  final String initial;
-  final String greeting;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                ),
-              ),
-            ],
-          ),
-        ),
-        InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onCoinTap,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(22),
-                    border:
-                        Border.all(width: 1, color: AppColors.primaryColor)),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 6),
-                    Text(
-                      "$balance coins",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-      ],
-    );
-  }
-}
-
-// -------------------- Multi-select Helpers (kept for future use) --------------------
-
-/// Bureau report: coin wallet, posted-lead summary and recent coin activity,
-/// built from the same APIs the dashboard uses.
-class _ReportBody extends StatefulWidget {
-  const _ReportBody();
-
-  @override
-  State<_ReportBody> createState() => _ReportBodyState();
-}
-
-class _ReportBodyState extends State<_ReportBody> {
-  late final LeadController _leads;
-  late final CoinsController _coins;
-
-  @override
-  void initState() {
-    super.initState();
-    _leads = Get.isRegistered<LeadController>()
-        ? Get.find<LeadController>()
-        : Get.put(LeadController());
-    _coins = Get.find<CoinsController>();
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
 
@@ -261,106 +31,95 @@ class _ReportBodyState extends State<_ReportBody> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _refresh,
-        child: Obx(() {
-          final loading =
-              _leads.isLoading.value || _coins.loadingMyCoins.value;
-          final wallet = _coins.myCoins.value;
-          final leads = _leads.studentLeads;
-          final now = DateTime.now();
-          final thisMonth = leads
-              .where((l) =>
-                  l.createdAt != null &&
-                  l.createdAt!.year == now.year &&
-                  l.createdAt!.month == now.month)
-              .length;
-          final online =
-              leads.where((l) => l.mode.toLowerCase() == 'online').length;
-          final txns = _coins.txns.take(10).toList();
+    return Scaffold(
+      appBar: const PageBar('Reports'),
+      body: PageWidth(
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: Obx(() {
+            final wallet = _coins.myCoins.value;
+            final leads = _leads.studentLeads;
+            if ((_leads.isLoading.value || _coins.loadingMyCoins.value) &&
+                wallet == null &&
+                leads.isEmpty) {
+              return const LoadingList();
+            }
+            final now = DateTime.now();
+            final thisMonth = leads
+                .where((l) =>
+                    l.createdAt?.year == now.year &&
+                    l.createdAt?.month == now.month)
+                .length;
+            final online =
+                leads.where((l) => l.mode.toLowerCase() == 'online').length;
+            final payments = _coins.txns.take(10).toList();
+            String coins(double? v) =>
+                v == null ? '–' : Fmt.number(v.truncate());
 
-          return ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              if (loading && wallet == null && leads.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 80),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-              _section('Coin Wallet'),
-              Row(children: [
-                _stat('Available', _fmt(wallet?.available)),
-                _stat('Spent', _fmt(wallet?.spent)),
-                _stat('Total', _fmt(wallet?.total)),
-              ]),
-              if (_coins.myCoinsError.value.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(_coins.myCoinsError.value,
-                      style: const TextStyle(color: Colors.red)),
-                ),
-              const SizedBox(height: 20),
-              _section('Posted Leads'),
-              Row(children: [
-                _stat('Total', '${leads.length}'),
-                _stat('This Month', '$thisMonth'),
-                _stat('Online', '$online'),
-                _stat('Offline', '${leads.length - online}'),
-              ]),
-              const SizedBox(height: 20),
-              _section('Recent Coin Activity'),
-              if (txns.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('No Coin Purchases Yet',
-                      style: TextStyle(color: Colors.black54)),
-                )
-              else
-                ...txns.map((t) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        t.status == 1 ? Icons.check_circle : Icons.pending,
-                        color: t.status == 1 ? Colors.green : Colors.orange,
-                      ),
-                      title: Text('${_fmt(t.coins)} coins'),
-                      subtitle: Text(t.createdAt != null
-                          ? '${t.createdAt!.toLocal()}'.split('.').first
-                          : ''),
-                      trailing: Text('₹${t.finalAmount.toStringAsFixed(0)}'),
-                    )),
-            ],
-          );
-        }),
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 32),
+              children: [
+                const SectionHeading('Leads you posted'),
+                _Figure('Total', '${leads.length}'),
+                _Figure('This month', '$thisMonth'),
+                _Figure('Online', '$online'),
+                _Figure('Offline', '${leads.length - online}'),
+                const SectionHeading('Coins'),
+                if (_coins.myCoinsError.value.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(_coins.myCoinsError.value,
+                        style: const TextStyle(color: AppColors.danger)),
+                  ),
+                _Figure('Available', coins(wallet?.available)),
+                _Figure('Spent', coins(wallet?.spent)),
+                _Figure('Total added', coins(wallet?.total)),
+                const SectionHeading('Recent coin purchases'),
+                if (payments.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text('You haven’t bought coins yet.',
+                        style: TextStyle(color: AppColors.textMuted)),
+                  ),
+                for (final t in payments)
+                  ListTile(
+                    title: Text('${Fmt.number(t.coins)} coins'),
+                    subtitle: Text(Fmt.join([
+                      Fmt.dateTime(t.createdAt),
+                      if (t.status != 1) 'Not completed',
+                    ])),
+                    trailing: Text(Fmt.rupees(t.finalAmount),
+                        style: Theme.of(context).textTheme.titleSmall),
+                  ),
+              ],
+            );
+          }),
+        ),
       ),
     );
   }
+}
 
-  static String _fmt(double? v) => (v ?? 0).toStringAsFixed(0);
+class _Figure extends StatelessWidget {
+  const _Figure(this.label, this.value);
+  final String label;
+  final String value;
 
-  Widget _section(String title) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-      );
-
-  Widget _stat(String label, String value) => Expanded(
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.primaryColor),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Column(children: [
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 2),
-            Text(label,
-                style: const TextStyle(fontSize: 11, color: Colors.black54)),
-          ]),
-        ),
-      );
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.border))),
+      child: Row(children: [
+        Expanded(
+            child: Text(label,
+                style: text.bodyMedium!.copyWith(color: AppColors.textMuted))),
+        Text(value, style: text.titleMedium),
+      ]),
+    );
+  }
 }

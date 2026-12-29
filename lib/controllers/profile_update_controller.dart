@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/models/profile_modals/admin_profile_response_modal.dart';
 import 'package:urbantutorsapp/models/profile_modals/student_profile_request_modal.dart';
 import 'package:urbantutorsapp/models/profile_modals/student_profile_response_modal.dart';
@@ -52,13 +53,7 @@ class ProfileUpdateController extends GetxController {
       debugPrint("✅ Master data fetched successfully:");
     } catch (e) {
       debugPrint("❌ Error in fetchMasterData: $e");
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      notify('Error', e.toString());
     } finally {
       isLoading.value = false;
     }
@@ -220,7 +215,8 @@ class ProfileUpdateController extends GetxController {
             json['idType'] = prevIdType;
           }
         }
-        if (json['profile_picture'] == null || json['profile_picture'].toString().isEmpty) {
+        if (json['profile_picture'] == null ||
+            json['profile_picture'].toString().isEmpty) {
           if (prevPicture != null && prevPicture.isNotEmpty) {
             json['profile_picture'] = prevPicture;
             json['profile_image'] = prevPicture;
@@ -231,8 +227,8 @@ class ProfileUpdateController extends GetxController {
         // The server's teaching details win: merging in the copy kept on this
         // phone would bring back classes and subjects the tutor has removed.
         // That copy is only used when the server returns no subjects at all.
-        final hasServerSubjects = response.data!.teachingDetails
-            .any((e) => (e.subjectId ?? 0) > 0);
+        final hasServerSubjects =
+            response.data!.teachingDetails.any((e) => (e.subjectId ?? 0) > 0);
         if (!hasServerSubjects) {
           final cachedTd = await StorageService.getTeachingDetails();
           if (cachedTd != null && cachedTd.isNotEmpty) {
@@ -241,15 +237,21 @@ class ProfileUpdateController extends GetxController {
         }
 
         tutorprofileData.value = TutorProfileData.fromJson(json);
-        if (tutorprofileData.value != null && tutorprofileData.value!.teachingDetails.isNotEmpty) {
-          await StorageService.saveTeachingDetails(
-              tutorprofileData.value!.teachingDetails.map((e) => e.toJson()).toList());
+        if (tutorprofileData.value != null &&
+            tutorprofileData.value!.teachingDetails.isNotEmpty) {
+          await StorageService.saveTeachingDetails(tutorprofileData
+              .value!.teachingDetails
+              .map((e) => e.toJson())
+              .toList());
         }
       } else {
         tutorprofileData.value = response.data;
-        if (tutorprofileData.value != null && tutorprofileData.value!.teachingDetails.isNotEmpty) {
-          await StorageService.saveTeachingDetails(
-              tutorprofileData.value!.teachingDetails.map((e) => e.toJson()).toList());
+        if (tutorprofileData.value != null &&
+            tutorprofileData.value!.teachingDetails.isNotEmpty) {
+          await StorageService.saveTeachingDetails(tutorprofileData
+              .value!.teachingDetails
+              .map((e) => e.toJson())
+              .toList());
         }
       }
       if (tutorprofileData.value?.profileStatus != null) {
@@ -275,23 +277,11 @@ class ProfileUpdateController extends GetxController {
           await _profileUpdateService.updateProfileForTutor(updateData);
       if (!response.success) return _failed(response.message);
       tutorprofileData.value = response.data;
-      Get.snackbar(
-        'Success',
-        response.message,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      notify('Success', response.message);
       return true;
     } catch (e) {
       debugPrint("❌ Error in updateProfile: $e");
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      notify('Error', e.toString());
       return false;
     } finally {
       isLoading.value = false;
@@ -340,12 +330,15 @@ class ProfileUpdateController extends GetxController {
         }
 
         final submittedIdTypeCandidate = (updateData is Map)
-            ? (updateData['idType'] ?? updateData['idtype'] ?? updateData['id_type'])
+            ? (updateData['idType'] ??
+                    updateData['idtype'] ??
+                    updateData['id_type'])
                 ?.toString()
                 .trim()
             : null;
         final respIdType = response.data?.idType?.trim();
-        final finalIdType = (submittedIdTypeCandidate != null && submittedIdTypeCandidate.isNotEmpty)
+        final finalIdType = (submittedIdTypeCandidate != null &&
+                submittedIdTypeCandidate.isNotEmpty)
             ? submittedIdTypeCandidate
             : (respIdType != null && respIdType.isNotEmpty
                 ? respIdType
@@ -384,7 +377,10 @@ class ProfileUpdateController extends GetxController {
               ? (updateData['frontid'] ?? updateData['front_id'])?.toString()
               : null;
           final submittedBack = (updateData is Map)
-              ? (updateData['frontback'] ?? updateData['backid'] ?? updateData['back_id'])?.toString()
+              ? (updateData['frontback'] ??
+                      updateData['backid'] ??
+                      updateData['back_id'])
+                  ?.toString()
               : null;
           final submittedIdType = (updateData is Map)
               ? (updateData['idType'] ?? updateData['idtype'])?.toString()
@@ -394,7 +390,8 @@ class ProfileUpdateController extends GetxController {
           final prevBack = tutorprofileData.value?.frontBack;
           final prevIdType = tutorprofileData.value?.idType;
 
-          if (json['profile_picture'] == null || json['profile_picture'].toString().isEmpty) {
+          if (json['profile_picture'] == null ||
+              json['profile_picture'].toString().isEmpty) {
             if (submittedPicture != null && submittedPicture.isNotEmpty) {
               json['profile_picture'] = submittedPicture;
               json['profile_image'] = submittedPicture;
@@ -414,7 +411,8 @@ class ProfileUpdateController extends GetxController {
               json['front_id'] = prevFront;
             }
           }
-          if (json['frontback'] == null || json['frontback'].toString().isEmpty) {
+          if (json['frontback'] == null ||
+              json['frontback'].toString().isEmpty) {
             if (submittedBack != null && submittedBack.isNotEmpty) {
               json['frontback'] = submittedBack;
               json['backid'] = submittedBack;
@@ -498,9 +496,15 @@ class ProfileUpdateController extends GetxController {
               cId = item.classId;
               sId = item.subjectId;
             } else if (item is Map) {
-              bId = item['board_id'] is int ? item['board_id'] : int.tryParse(item['board_id']?.toString() ?? '');
-              cId = item['class_id'] is int ? item['class_id'] : int.tryParse(item['class_id']?.toString() ?? '');
-              sId = item['subject_id'] is int ? item['subject_id'] : int.tryParse(item['subject_id']?.toString() ?? '');
+              bId = item['board_id'] is int
+                  ? item['board_id']
+                  : int.tryParse(item['board_id']?.toString() ?? '');
+              cId = item['class_id'] is int
+                  ? item['class_id']
+                  : int.tryParse(item['class_id']?.toString() ?? '');
+              sId = item['subject_id'] is int
+                  ? item['subject_id']
+                  : int.tryParse(item['subject_id']?.toString() ?? '');
             }
             final key = '$bId-$cId-$sId';
             if (!seenCombos.contains(key)) {
@@ -526,7 +530,8 @@ class ProfileUpdateController extends GetxController {
                 addTdItem(item);
               }
             }
-            if (tutorprofileData.value != null && tutorprofileData.value!.teachingDetails.isNotEmpty) {
+            if (tutorprofileData.value != null &&
+                tutorprofileData.value!.teachingDetails.isNotEmpty) {
               for (final item in tutorprofileData.value!.teachingDetails) {
                 addTdItem(item);
               }
@@ -537,9 +542,12 @@ class ProfileUpdateController extends GetxController {
           }
 
           tutorprofileData.value = TutorProfileData.fromJson(json);
-          if (tutorprofileData.value != null && tutorprofileData.value!.teachingDetails.isNotEmpty) {
-            await StorageService.saveTeachingDetails(
-                tutorprofileData.value!.teachingDetails.map((e) => e.toJson()).toList());
+          if (tutorprofileData.value != null &&
+              tutorprofileData.value!.teachingDetails.isNotEmpty) {
+            await StorageService.saveTeachingDetails(tutorprofileData
+                .value!.teachingDetails
+                .map((e) => e.toJson())
+                .toList());
           }
         } else if (tutorprofileData.value != null) {
           final json = tutorprofileData.value!.toJson();
@@ -570,7 +578,10 @@ class ProfileUpdateController extends GetxController {
               ? (updateData['frontid'] ?? updateData['front_id'])?.toString()
               : null;
           final submittedBack = (updateData is Map)
-              ? (updateData['frontback'] ?? updateData['backid'] ?? updateData['back_id'])?.toString()
+              ? (updateData['frontback'] ??
+                      updateData['backid'] ??
+                      updateData['back_id'])
+                  ?.toString()
               : null;
           final submittedIdType = (updateData is Map)
               ? (updateData['idType'] ?? updateData['idtype'])?.toString()
@@ -607,9 +618,15 @@ class ProfileUpdateController extends GetxController {
               cId = item.classId;
               sId = item.subjectId;
             } else if (item is Map) {
-              bId = item['board_id'] is int ? item['board_id'] : int.tryParse(item['board_id']?.toString() ?? '');
-              cId = item['class_id'] is int ? item['class_id'] : int.tryParse(item['class_id']?.toString() ?? '');
-              sId = item['subject_id'] is int ? item['subject_id'] : int.tryParse(item['subject_id']?.toString() ?? '');
+              bId = item['board_id'] is int
+                  ? item['board_id']
+                  : int.tryParse(item['board_id']?.toString() ?? '');
+              cId = item['class_id'] is int
+                  ? item['class_id']
+                  : int.tryParse(item['class_id']?.toString() ?? '');
+              sId = item['subject_id'] is int
+                  ? item['subject_id']
+                  : int.tryParse(item['subject_id']?.toString() ?? '');
             }
             final key = '$bId-$cId-$sId';
             if (!seenCombos.contains(key)) {
@@ -632,7 +649,8 @@ class ProfileUpdateController extends GetxController {
                 addTdItem(item);
               }
             }
-            if (tutorprofileData.value != null && tutorprofileData.value!.teachingDetails.isNotEmpty) {
+            if (tutorprofileData.value != null &&
+                tutorprofileData.value!.teachingDetails.isNotEmpty) {
               for (final item in tutorprofileData.value!.teachingDetails) {
                 addTdItem(item);
               }
@@ -643,39 +661,24 @@ class ProfileUpdateController extends GetxController {
           }
 
           tutorprofileData.value = TutorProfileData.fromJson(json);
-          if (tutorprofileData.value != null && tutorprofileData.value!.teachingDetails.isNotEmpty) {
-            await StorageService.saveTeachingDetails(
-                tutorprofileData.value!.teachingDetails.map((e) => e.toJson()).toList());
+          if (tutorprofileData.value != null &&
+              tutorprofileData.value!.teachingDetails.isNotEmpty) {
+            await StorageService.saveTeachingDetails(tutorprofileData
+                .value!.teachingDetails
+                .map((e) => e.toJson())
+                .toList());
           }
         }
-        Get.snackbar(
-          'Success',
-          response.message,
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
+        notify('Success', response.message);
         isLoading.value = false;
         return true;
       } else {
-          Get.snackbar(
-          'Failed',
-          response.message,
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
+        notify('Failed', response.message);
         return false;
       }
     } catch (e) {
       debugPrint("❌ Error in updateProfile: $e");
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      notify('Error', e.toString());
       return false;
     } finally {
       isLoading.value = false; // 👈 no return here
@@ -693,23 +696,11 @@ class ProfileUpdateController extends GetxController {
       final status = studentprofileData.value?.profileStatus ?? 1;
       await StorageService.saveIsProfileStatus(status);
       Get.offAll(() => homeScreenFor(Roles.student, status));
-      Get.snackbar(
-        'Success',
-        response.message,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      notify('Success', response.message);
       return true;
     } catch (e) {
       debugPrint("❌ Error in updateProfile: $e");
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      notify('Error', e.toString());
       return false;
     } finally {
       isLoading.value = false;
@@ -726,7 +717,8 @@ class ProfileUpdateController extends GetxController {
         if (data is Map) {
           final map = data;
           final String? newName =
-              (map['student_name'] ?? map['name'] ?? map['full_name'])?.toString();
+              (map['student_name'] ?? map['name'] ?? map['full_name'])
+                  ?.toString();
           if (newName != null &&
               newName.trim().isNotEmpty &&
               newName.trim().toLowerCase() != 'user' &&
@@ -735,25 +727,40 @@ class ProfileUpdateController extends GetxController {
           }
 
           if (studentprofileData.value != null) {
-            final String? newMobile = (map['mobile'] ?? map['phone'])?.toString();
+            final String? newMobile =
+                (map['mobile'] ?? map['phone'])?.toString();
             final String? newPic = map['profile_picture']?.toString();
             final String? newLoc = map['location']?.toString();
-            final int? newBoardId = int.tryParse(map['board_id']?.toString() ?? '');
-            final int? newCourseId = int.tryParse((map['course_id'] ?? map['class_id'])?.toString() ?? '');
-            final int? newPincode = int.tryParse(map['pincode']?.toString() ?? '');
+            final int? newBoardId =
+                int.tryParse(map['board_id']?.toString() ?? '');
+            final int? newCourseId = int.tryParse(
+                (map['course_id'] ?? map['class_id'])?.toString() ?? '');
+            final int? newPincode =
+                int.tryParse(map['pincode']?.toString() ?? '');
             final String? newBoardName = map['board_name']?.toString();
-            final String? newCourseName = (map['course_name'] ?? map['class_name'])?.toString();
+            final String? newCourseName =
+                (map['course_name'] ?? map['class_name'])?.toString();
             final String? newPrice = map['price']?.toString();
 
             final updated = studentprofileData.value!.copyWith(
-              studentName: (newName != null && newName.isNotEmpty) ? newName : studentprofileData.value!.studentName,
-              mobile: (newMobile != null && newMobile.isNotEmpty) ? newMobile : studentprofileData.value!.mobile,
-              profilePicture: (newPic != null && newPic.isNotEmpty) ? newPic : studentprofileData.value!.profilePicture,
+              studentName: (newName != null && newName.isNotEmpty)
+                  ? newName
+                  : studentprofileData.value!.studentName,
+              mobile: (newMobile != null && newMobile.isNotEmpty)
+                  ? newMobile
+                  : studentprofileData.value!.mobile,
+              profilePicture: (newPic != null && newPic.isNotEmpty)
+                  ? newPic
+                  : studentprofileData.value!.profilePicture,
               location: newLoc ?? studentprofileData.value!.location,
               boardId: newBoardId ?? studentprofileData.value!.boardId,
               courseId: newCourseId ?? studentprofileData.value!.courseId,
-              boardName: (newBoardName != null && newBoardName.isNotEmpty) ? newBoardName : studentprofileData.value!.boardName,
-              courseName: (newCourseName != null && newCourseName.isNotEmpty) ? newCourseName : studentprofileData.value!.courseName,
+              boardName: (newBoardName != null && newBoardName.isNotEmpty)
+                  ? newBoardName
+                  : studentprofileData.value!.boardName,
+              courseName: (newCourseName != null && newCourseName.isNotEmpty)
+                  ? newCourseName
+                  : studentprofileData.value!.courseName,
               pincode: newPincode ?? studentprofileData.value!.pincode,
               price: newPrice ?? studentprofileData.value!.price,
             );
@@ -762,22 +769,10 @@ class ProfileUpdateController extends GetxController {
         }
       }
 
-      Get.snackbar(
-        'Success',
-        response.message,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      notify('Success', response.message);
       return true;
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      notify('Error', e.toString());
       return false;
     } finally {
       isLoading.value = false; // ✅ no return here
@@ -793,23 +788,11 @@ class ProfileUpdateController extends GetxController {
           await _profileUpdateService.updateProfileForTutor(updateData);
       if (!response.success) return _failed(response.message);
       tutorprofileData.value = response.data;
-      Get.snackbar(
-        'Success',
-        response.message,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      notify('Success', response.message);
       return true;
     } catch (e) {
       debugPrint("❌ Error in updateProfile: $e");
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      notify('Error', e.toString());
       return false;
     } finally {
       isLoading.value = false;
@@ -825,22 +808,10 @@ class ProfileUpdateController extends GetxController {
 
       // If service returned null, treat as failure
       if (msg == null) {
-        Get.snackbar(
-          'Error',
-          'No response from server',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.redAccent,
-          colorText: Colors.white,
-        );
+        notify('Error', 'No response from server');
         return false;
       }
-      Get.snackbar(
-        'Success',
-        msg,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      notify('Success', msg);
 
       // Optionally update local profile data by re-fetching
       await fetchProfileForAdmin();
@@ -848,13 +819,7 @@ class ProfileUpdateController extends GetxController {
       return true;
     } catch (e, st) {
       debugPrint("❌ Error in updateAdminProfile controller: $e\n$st");
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      notify('Error', e.toString());
       return false;
     } finally {
       isLoading.value = false;
@@ -869,45 +834,32 @@ class ProfileUpdateController extends GetxController {
 
       // Assuming response.success is a boolean on the returned model
       if (response.success != true) {
-        Get.snackbar(
-          'Error',
-          response.message.isNotEmpty ? response.message : 'Failed to update profile',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.redAccent,
-          colorText: Colors.white,
-        );
+        notify(
+            'Error',
+            response.message.isNotEmpty
+                ? response.message
+                : 'Failed to update profile');
         return false;
       }
 
       // Success path
       tutorprofileData.value = response.data;
       debugPrint("✅ Profile updated successfully");
-      Get.snackbar(
-        'Success',
-        response.message.isNotEmpty ? response.message : 'Profile updated successfully',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      notify(
+          'Success',
+          response.message.isNotEmpty
+              ? response.message
+              : 'Profile updated successfully');
       // Ensure admin profile data is immediately refreshed from the server
       await fetchProfileForAdmin();
       return true;
     } on TimeoutException catch (te) {
       debugPrint("⏱ Timeout: $te");
-      Get.snackbar('Timeout', 'Request timed out. Please try again.',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.orange,
-          colorText: Colors.white);
+      notify('Timeout', 'Request timed out. Please try again.');
       return false;
     } catch (e, st) {
       debugPrint("❌ Error in updateProfile: $e\n$st");
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      notify('Error', e.toString());
       return false;
     } finally {
       // only cleanup here — do NOT return from finally
@@ -916,13 +868,11 @@ class ProfileUpdateController extends GetxController {
   }
 
   bool _failed(String message) {
-    Get.snackbar(
-      'Failed',
-      message.isNotEmpty ? message : 'Could not update profile. Please try again.',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: Colors.redAccent,
-      colorText: Colors.white,
-    );
+    notify(
+        'Failed',
+        message.isNotEmpty
+            ? message
+            : 'Could not update profile. Please try again.');
     return false;
   }
 }

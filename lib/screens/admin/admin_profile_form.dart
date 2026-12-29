@@ -1,21 +1,19 @@
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/widgets/locality_field.dart';
 import 'package:urbantutorsapp/utils/email_utils.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:urbantutorsapp/utils/geo_helper.dart';
+import 'package:urbantutorsapp/utils/current_place.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/screens/admin/admin_dashboard.dart';
 import 'package:urbantutorsapp/screens/admin/admin_pending_screen.dart';
 import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
-import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
 import 'package:urbantutorsapp/screens/welcome/welcome_screen.dart';
-import 'package:urbantutorsapp/theme/theme_constants.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 import 'package:urbantutorsapp/utils/app_log.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 
@@ -26,6 +24,8 @@ class AdminProfileForm extends StatefulWidget {
 }
 
 class _TutorProfileFormScreenState extends State<AdminProfileForm> {
+  final _formKey = GlobalKey<FormState>();
+
   // Text controllers
   final TextEditingController nameController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
@@ -65,7 +65,7 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
   @override
   void initState() {
     super.initState();
-    _getCurrentLocation();
+    _getCurrentLocation(quiet: true);
     profileUpdateController.fetchProfileForAdmin();
     _masterDataController.fetchMasterData();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -82,7 +82,8 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
       AppLog.i('[UI] AdminProfileData changed ');
 
       if (!mounted || student == null) return;
-      nameController.text = _capitalizeEach(student.fullName ?? student.tutorburoName ?? '');
+      nameController.text =
+          _capitalizeEach(student.fullName ?? student.tutorburoName ?? '');
       phoneController.text = _digitsOnly(student.tutorburoMobile?.toString() ??
           student.phone?.toString() ??
           '');
@@ -183,80 +184,47 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
   }
 
   // Get current location
-  Future<void> _getCurrentLocation() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        Get.snackbar('Error', 'Location services are disabled');
-        return;
+  bool _locating = false;
+
+  /// Fills the address from the phone's position. [quiet] is for doing it
+  /// unasked: nothing is announced and nothing already filled in is replaced.
+  Future<void> _getCurrentLocation({bool quiet = false}) async {
+    if (!quiet) setState(() => _locating = true);
+    final place = await findCurrentPlace(quiet: quiet);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (place == null) return;
+      if (!quiet || (_latitude ?? '').isEmpty) {
+        _latitude = place.latitude;
+        _longitude = place.longitude;
       }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          Get.snackbar('Error', 'Location permission denied');
-          return;
-        }
+      if (place.pincode.isNotEmpty &&
+          (!quiet || pinCodeController.text.trim().isEmpty)) {
+        pinCodeController.text = place.pincode;
       }
-
-      if (permission == LocationPermission.deniedForever) {
-        Get.snackbar('Error', 'Location permissions are permanently denied');
-        return;
-      }
-
-      // Show loading indicator
-      if (mounted) setState(() => _overlayLoading = true);
-
-      Position position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-
-      // Get address from coordinates with resilient HTTP fallback
-      final geo = await GeoHelper.getAddressFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-      final postalCode = geo?.postalCode;
-
-      if (mounted) {
-        setState(() {
-          _latitude = position.latitude.toString();
-          _longitude = position.longitude.toString();
-          if (postalCode != null && postalCode.isNotEmpty) {
-            pinCodeController.text = postalCode;
-          }
-          _overlayLoading = false;
-        });
-        Get.snackbar('Success', 'Location retrieved successfully',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green.shade100);
-      }
-    } catch (e) {
-      if (mounted) setState(() => _overlayLoading = false);
-      Get.snackbar('Error', 'Failed to get location: $e');
-    }
+    });
   }
 
   Future<void> onSavePressed() async {
+    if (!_formKey.currentState!.validate()) return;
     final userIdStr = await StorageService.getUserId();
     if (userIdStr == null) {
-      Get.snackbar('Error', 'User not logged in');
+      notify('Error', 'User not logged in');
       return;
     }
 
     // Validate phone number: numeric and reasonable length (10+ digits)
     final phoneDigits = _digitsOnly(phoneController.text);
     if (phoneDigits.length < 10) {
-      Get.snackbar('Validation',
+      notify('Validation',
           'Please enter a valid phone number (at least 10 digits)');
       return;
     }
 
     final emailError = validateEmail(emailController.text);
     if (emailError != null) {
-      Get.snackbar('Validation', emailError);
+      notify('Validation', emailError);
       return;
     }
 
@@ -284,10 +252,12 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
         "mobile": phoneDigits,
         "location": _capitalizeEach(localityController.text.trim()),
         "state": selectedState ?? "Delhi",
-        "idtype": (selectedIdType == 'Voter ID' || selectedIdType?.toLowerCase() == 'voter id')
+        "idtype": (selectedIdType == 'Voter ID' ||
+                selectedIdType?.toLowerCase() == 'voter id')
             ? 'VoterID'
             : (selectedIdType ?? "Aadhar"),
-        "idType": (selectedIdType == 'Voter ID' || selectedIdType?.toLowerCase() == 'voter id')
+        "idType": (selectedIdType == 'Voter ID' ||
+                selectedIdType?.toLowerCase() == 'voter id')
             ? 'VoterID'
             : (selectedIdType ?? "Aadhar"),
         "profile_picture": profileBase64,
@@ -319,7 +289,7 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
       await profileUpdateController.fetchProfileForAdmin();
       _refreshAdminProfile();
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      notify('Error', e.toString());
     } finally {
       if (mounted) setState(() => _overlayLoading = false);
     }
@@ -327,382 +297,73 @@ class _TutorProfileFormScreenState extends State<AdminProfileForm> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppColors.primaryColor;
-    final accent = AppColors.accentColor;
-    return Scaffold(
-      appBar: AppBar(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          toolbarHeight: 76,
-          titleSpacing: 0,
-          systemOverlayStyle: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.light,
-            statusBarBrightness: Brightness.dark,
+    ImageProvider? file(XFile? f) => f == null ? null : FileImage(File(f.path));
+    return FormPage(
+      title: 'Set up your bureau',
+      formKey: _formKey,
+      busy: _overlayLoading,
+      action: 'Submit for verification',
+      onAction: onSavePressed,
+      children: [
+        PhotoField(
+            image: file(_profileImage),
+            name: nameController.text,
+            icon: Icons.storefront_outlined,
+            onTap: () => _showPickerOptions('profile')),
+        const SizedBox(height: 16),
+        FormSection('Your bureau', children: [
+          AppField('Bureau name', nameController),
+          AppField.phone('Phone number', phoneController),
+          AppField('Email', emailController,
+              hint: 'name@example.com',
+              keyboard: TextInputType.emailAddress,
+              validator: validateEmail),
+        ]),
+        FormSection('Address', children: [
+          LocalityField(
+            controller: localityController,
+            location: _locationController,
+            format: _capitalizeEach,
+            decoration: (suffix) =>
+                InputDecoration(labelText: 'Locality', suffixIcon: suffix),
           ),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [primary, accent],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
+          AppField(
+            'Pincode',
+            pinCodeController,
+            keyboard: TextInputType.number,
+            digits: 6,
+            optional: true,
+            validator: (v) => (v ?? '').isEmpty ? null : validatePincode(v),
           ),
-          title: Obx(() {
-            final prof = profileUpdateController.adminProfileData.value;
-            final name = prof?.tutorburoName?.trim() ?? '';
-            final displayName = name.isEmpty ? 'Tutor Bureau' : name;
-            final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'T';
-            final profilePic = prof?.profilePicture;
-
-            return _Header(
-              primary: primary,
-              accent: accent,
-              initial: initial,
-              greeting: "Welcome",
-              name: displayName,
-              balance: "", // Balance might not be relevant here or needs to be fetched
-              profileImage: profilePic,
-              onCoinTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const TutorCoinsScreen()),
-                );
-              },
-            );
-          })),
-      body: Stack(
-        children: [
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          UseLocationButton(busy: _locating, onPressed: _getCurrentLocation),
+          AppSelect<String>('State',
+              value: selectedState,
+              optional: true,
+              options: sameLabels(indianStates),
+              onChanged: (v) => setState(() => selectedState = v)),
+        ]),
+        FormSection('Identity proof',
+            note: 'Our team uses this to verify you.',
+            children: [
+              AppSelect<String>('ID type',
+                  value: selectedIdType,
+                  optional: true,
+                  options: sameLabels(const ['Aadhar', 'Voter ID', 'Passport']),
+                  onChanged: (v) => setState(() => selectedIdType = v)),
+              Row(
                 children: [
-                  // Profile image + name
-                  Row(
-                    children: [
-                      Stack(
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                                border: Border.all(
-                                    color: AppColors.primaryColor, width: 2),
-                                borderRadius:
-                                    BorderRadius.all(Radius.circular(48))),
-                            child: CircleAvatar(
-                              radius: 40,
-                              backgroundImage: _profileImage != null
-                                  ? FileImage(File(_profileImage!.path))
-                                  : null,
-                              backgroundColor: Colors.grey.shade300,
-                              child: _profileImage == null
-                                  ? const Icon(Icons.person,
-                                      size: 50, color: Colors.white)
-                                  : null,
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: InkWell(
-                              onTap: () => _showPickerOptions("profile"),
-                              child: const CircleAvatar(
-                                radius: 14,
-                                backgroundColor: Colors.blue,
-                                child: Icon(Icons.camera_alt,
-                                    size: 16, color: Colors.white),
-                              ),
-                            ),
-                          )
-                        ],
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: nameController,
-                          onChanged: (val) {
-                            final formatted = _capitalizeEach(val);
-                            if (formatted != val) {
-                              // prevent endless loop
-                              final cursorPos = nameController.selection;
-                              nameController.value = TextEditingValue(
-                                text: formatted,
-                                selection: cursorPos.copyWith(
-                                  baseOffset: formatted.length,
-                                  extentOffset: formatted.length,
-                                ),
-                              );
-                            }
-                          },
-                          onEditingComplete: () {
-                            final formatted =
-                                _capitalizeEach(nameController.text);
-                            nameController.text = formatted;
-                          },
-                          textCapitalization: TextCapitalization.words,
-                          decoration:
-                              const InputDecoration(labelText: "Bureau Name"),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: phoneController,
-                    keyboardType: TextInputType.phone,
-                    maxLength: 10,
-                    buildCounter: (_,
-                            {required int currentLength,
-                            required bool isFocused,
-                            required int? maxLength}) =>
-                        null,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(10),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: "Phone Number",
-                      counterText: '',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                        labelText: "Email ID", hintText: "name@example.com"),
-                  ),
-                  const SizedBox(height: 16),
-                  // Locality (Autocomplete fed by server suggestions)
-                  LocalityField(
-                    controller: localityController,
-                    location: _locationController,
-                    format: _capitalizeEach,
-                    icon: const Icon(Icons.location_on_outlined),
-                    decoration: (suffix) => InputDecoration(
-                      labelText: 'Locality',
-                      hintText: 'Type your city or area',
-                      suffixIcon: suffix,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: pinCodeController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: const InputDecoration(labelText: "Pincode"),
-                  ),
-                  const SizedBox(height: 16),
-
-                  DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: "State"),
-                    initialValue: selectedState,
-                    items: const [
-                      "Andhra Pradesh",
-                      "Arunachal Pradesh",
-                      "Assam",
-                      "Bihar",
-                      "Chhattisgarh",
-                      "Goa",
-                      "Gujarat",
-                      "Haryana",
-                      "Himachal Pradesh",
-                      "Jharkhand",
-                      "Karnataka",
-                      "Kerala",
-                      "Madhya Pradesh",
-                      "Maharashtra",
-                      "Manipur",
-                      "Meghalaya",
-                      "Mizoram",
-                      "Nagaland",
-                      "Odisha",
-                      "Punjab",
-                      "Rajasthan",
-                      "Sikkim",
-                      "Tamil Nadu",
-                      "Telangana",
-                      "Tripura",
-                      "Uttar Pradesh",
-                      "Uttarakhand",
-                      "West Bengal",
-                      "Delhi"
-                    ]
-                        .map((st) =>
-                            DropdownMenuItem(value: st, child: Text(st)))
-                        .toList(),
-                    onChanged: (val) => setState(() => selectedState = val),
-                  ),
-
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: "ID Type"),
-                    initialValue: selectedIdType,
-                    items: const [
-                      "Aadhar",
-                      "Voter ID",
-                      "Passport",
-                    ]
-                        .map((id) =>
-                            DropdownMenuItem(value: id, child: Text(id)))
-                        .toList(),
-                    onChanged: (val) => setState(() => selectedIdType = val),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  Row(
-                    children: [
-                      Expanded(
-                          child:
-                              _idUploadBox("Front ID", _frontIdImage, "front")),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: _idUploadBox("Back ID", _backIdImage, "back")),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Center(
-                    child: ElevatedButton(
-                      onPressed: onSavePressed,
-                      child: const Text("Save and Proceed"),
-                    ),
-                  ),
+                  Expanded(
+                      child: IdPhotoField('Front side',
+                          image: file(_frontIdImage),
+                          onTap: () => _showPickerOptions('front'))),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: IdPhotoField('Back side',
+                          image: file(_backIdImage),
+                          onTap: () => _showPickerOptions('back'))),
                 ],
               ),
-            ),
-          ),
-          if (_overlayLoading)
-            Container(
-              color: Colors.black.withValues(alpha: 0.25),
-              alignment: Alignment.center,
-              child: const CircularProgressIndicator(),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _idUploadBox(String label, XFile? file, String type) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        GestureDetector(
-          onTap: () => _showPickerOptions(type),
-          child: Container(
-            width: double.infinity, // fill the Expanded width
-            height: 120,
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade400),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: file == null
-                ? const Center(
-                    child: Icon(Icons.image, size: 40, color: Colors.black54),
-                  )
-                : Image.file(File(file.path), fit: BoxFit.cover),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.primary,
-    required this.accent,
-    required this.onCoinTap,
-    required this.balance,
-    required this.initial,
-    required this.greeting,
-    required this.name,
-    this.profileImage,
-  });
-
-  final Color primary;
-  final Color accent;
-  final VoidCallback onCoinTap;
-  final String balance;
-
-  final String initial;
-  final String greeting;
-  final String name;
-  final String? profileImage;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 8,
-        ),
-        Container(
-          decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [primary, accent],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              border: Border.all(width: 1, color: AppColors.primaryColor)),
-          padding: const EdgeInsets.all(2),
-          child: (profileImage != null && profileImage!.isNotEmpty)
-              ? CircleAvatar(
-                  radius: 22,
-                  backgroundImage: () {
-                    final img = profileImage!;
-                    if (img.startsWith('http')) {
-                      return NetworkImage(img);
-                    } else if (img.startsWith('data:')) {
-                      return MemoryImage(base64Decode(img.split(',').last));
-                    } else {
-                      return NetworkImage('https://urbantutors.pro/$img');
-                    }
-                  }() as ImageProvider,
-                )
-              : CircleAvatar(
-                  radius: 22,
-                  backgroundColor: Colors.white,
-                  child: Text(
-                    initial,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ),
-        ),
-        const SizedBox(width: 12),
-
-        // Greeting + name (ellipsized)
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Profile",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Coins chip
-        const SizedBox(width: 8),
+            ]),
       ],
     );
   }

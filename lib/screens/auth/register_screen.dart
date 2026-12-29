@@ -2,14 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
-import 'package:urbantutorsapp/widgets/custom_input_field2.dart';
-import 'package:url_launcher/url_launcher.dart'; // ⬅️ Added for opening link
 import 'package:urbantutorsapp/controllers/auth_controller.dart';
-import 'package:urbantutorsapp/widgets/custom_button.dart';
-import 'package:urbantutorsapp/widgets/custom_input_field.dart';
-import '../../theme/theme_constants.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 import 'otp_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -29,17 +23,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final AuthController auth = Get.find<AuthController>();
   bool _agreed = false;
   bool _sending = false;
+  bool _termsError = false;
   Future<void> _sendOtp() async {
     if (_sending) return;
-    if (!_agreed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please agree to Terms & Conditions')),
-      );
-      return;
-    }
-    if (!_formKey.currentState!.validate()) return;
+    final valid = _formKey.currentState!.validate();
+    setState(() => _termsError = !_agreed);
+    if (!valid || !_agreed) return;
 
-    final name = _nameController.text.trim();
+    final name = Fmt.title(_nameController.text);
     final phone = _phoneController.text.trim();
     FocusScope.of(context).unfocus();
     setState(() => _sending = true);
@@ -65,17 +56,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Future<void> _openTerms() async {
-    final url = Uri.parse('https://www.urbantutors.pro/terms-and-conditions');
-    final opened = await canLaunchUrl(url) &&
-        await launchUrl(url, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open Terms & Conditions')),
-      );
-    }
-  }
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -85,199 +65,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final formattedRole =
-        '${widget.role[0].toUpperCase()}${widget.role.substring(1)}';
-    final primary = AppColors.primaryColor;
-    final accent = AppColors.accentColor;
-    return Scaffold(
-      appBar: AppBar(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          toolbarHeight: 76,
-          titleSpacing: 0,
-          systemOverlayStyle: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.light,
-            statusBarBrightness: Brightness.dark,
-          ),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [primary, accent],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-          ),
-          title: _Header(
-            primary: primary,
-            accent: accent,
-            initial: "initial",
-            greeting: "Wallet",
-            name: " $formattedRole Registration",
-            balance: "balanceText",
-            onCoinTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const TutorCoinsScreen()),
-              );
-            },
-          )),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: SingleChildScrollView(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: Colors.transparent,
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/icons/urban.png',
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  CustomInputField2(
-                    controller: _nameController,
-                    label: "Full Name",
-                    icon: Icons.person,
-                    validator: (val) {
-                      if (val == null || val.isEmpty) {
-                        return "Please enter your full name";
-                      }
-                      return null;
-                    },
-                    capitalizeEach: _capitalizeEach,
-                  ),
-                  const SizedBox(height: 16),
-
-                  CustomInputField(
-                    controller: _phoneController,
-                    label: 'Mobile Number',
-                    icon: FontAwesomeIcons.mobileScreenButton.data,
-                    keyboardType: TextInputType.phone,
-                    maxLength: 10,
-                    labelStyle: const TextStyle(color: Color(0xFF9B9B9B)),
-                    validator: (v) => v == null || v.trim().length != 10
-                        ? 'Enter valid 10-digit mobile number'
-                        : null,
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // ✅ Terms & Conditions checkbox
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: _agreed,
-                        onChanged: (value) {
-                          setState(() {
-                            _agreed = value ?? false;
-                          });
-                        },
-                        activeColor: AppColors.primaryColor,
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: _openTerms,
-                          child: RichText(
-                            text: TextSpan(
-                              style: const TextStyle(color: Colors.black87),
-                              children: [
-                                const TextSpan(text: 'I agree to '),
-                                TextSpan(
-                                  text: 'Terms & Conditions',
-                                  style: const TextStyle(
-                                    color: Colors.blue,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 24),
-                  CustomButton(
-                    label: 'Register',
-                    onPressed: _sendOtp,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _capitalizeEach(String text) {
-    return text.split(' ').map((word) {
-      if (word.isEmpty) return '';
-      return word[0].toUpperCase() + word.substring(1);
-    }).join(' ');
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.primary,
-    required this.accent,
-    required this.onCoinTap,
-    required this.balance,
-    required this.initial, // ⬅️ NEW
-    required this.greeting, // ⬅️ NEW
-    required this.name, // ⬅️ NEW
-  });
-
-  final Color primary;
-  final Color accent;
-  final VoidCallback onCoinTap;
-  final String balance;
-
-  final String initial;
-  final String greeting;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
+    return AuthPage(
+      title: 'Create an account',
+      subtitle:
+          TextSpan(text: 'Join Urban Tutors as ${Fmt.title(widget.role)}.'),
       children: [
-        SizedBox(
-          width: 8,
-        ),
-
-        const SizedBox(width: 12),
-        // Greeting + name (ellipsized)
-        Expanded(
+        Form(
+          key: _formKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                ),
+              TextFormField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
+                decoration: const InputDecoration(labelText: 'Full name'),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? 'Please enter your full name'
+                    : null,
               ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 10,
+                onFieldSubmitted: (_) => _sendOtp(),
+                decoration: const InputDecoration(
+                  labelText: 'Mobile number',
+                  prefixText: '+91  ',
+                  counterText: '',
+                ),
+                validator: (v) =>
+                    RegExp(r'^[1-9]\d{9}$').hasMatch((v ?? '').trim())
+                        ? null
+                        : 'Please enter a valid 10-digit mobile number',
+              ),
+              const SizedBox(height: 12),
+              TermsCheckbox(
+                value: _agreed,
+                error: _termsError,
+                onChanged: (v) => setState(() {
+                  _agreed = v;
+                  _termsError = false;
+                }),
+              ),
+              const SizedBox(height: 20),
+              SubmitButton('Continue', onPressed: _sendOtp, busy: _sending),
             ],
           ),
         ),
-
-        // Coins chip
-        const SizedBox(width: 8),
       ],
     );
   }

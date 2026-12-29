@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
@@ -11,7 +12,7 @@ import 'package:urbantutorsapp/utils/home_router.dart';
 import 'package:urbantutorsapp/utils/session.dart';
 import 'package:urbantutorsapp/services/push_token_service.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
-import '../../theme/theme_constants.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 import 'new_user_sheet.dart';
 
 class OTPScreen extends StatefulWidget {
@@ -44,7 +45,7 @@ class _OTPScreenState extends State<OTPScreen> {
   late String _name = widget.name.trim();
   final TextEditingController _otpController = TextEditingController();
   final AuthController auth = Get.find<AuthController>();
-  
+
   @override
   void initState() {
     super.initState();
@@ -123,7 +124,6 @@ class _OTPScreenState extends State<OTPScreen> {
                   ? loginResponse.message
                   : 'Invalid OTP. Please check and try again.',
             ),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -132,7 +132,6 @@ class _OTPScreenState extends State<OTPScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Verification error: $e'),
-          backgroundColor: Colors.red,
         ),
       );
     } finally {
@@ -159,127 +158,72 @@ class _OTPScreenState extends State<OTPScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppColors.primaryColor;
+    const primary = AppColors.primaryColor;
+    final text = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Verify OTP'),
-        backgroundColor: primary,
-        elevation: 1,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const Text(
-                'Verification Code',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              RichText(
-                text: TextSpan(
-                  text: 'Enter the code sent to ',
-                  style: const TextStyle(color: Colors.black87, fontSize: 16),
-                  children: [
-                    TextSpan(
-                      text: '+91${widget.phone}',
-                      style: TextStyle(
-                        color: primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-
-              /// OTP Input
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: 320,
-                  child: PinCodeTextField(
-                    appContext: context,
-                    controller: _otpController,
-                    autoDisposeControllers: false, // disposed by this screen
-                    length: 6,
-                    keyboardType: TextInputType.number,
-                    animationType: AnimationType.fade,
-                    autoFocus: true,
-                    cursorColor: primary,
-                    enableActiveFill: true,
-                    onChanged: (value) => setState(() => otp = value),
-                    onCompleted: (value) {
-                      setState(() => otp = value);
-                      FocusScope.of(context).unfocus();
-                    },
-                    pinTheme: PinTheme(
-                      shape: PinCodeFieldShape.box,
-                      borderRadius: BorderRadius.circular(10),
-                      fieldHeight: 50,
-                      fieldWidth: 45,
-                      activeColor: primary,
-                      selectedColor: primary,
-                      inactiveColor: Colors.grey.shade300,
-                      activeFillColor: Colors.white,
-                      selectedFillColor: Colors.white,
-                      inactiveFillColor: Colors.grey.shade100,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 30),
-
-              /// Verify Button
-              ElevatedButton(
-                onPressed:
-                    otp.length == 6 && !isVerifying ? _verifyOtp : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      otp.length == 6 ? primary : primary.withValues(alpha: 0.4),
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-                child: isVerifying
-                    ? const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2.5, color: Colors.white),
-                          ),
-                          SizedBox(width: 12),
-                          Text('Verifying...',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold)),
-                        ],
-                      )
-                    : const Text('Verify OTP', style: TextStyle(fontSize: 16)),
-              ),
-              const SizedBox(height: 16),
-
-              /// Resend OTP
-              isResending
-                  ? const CircularProgressIndicator()
-                  : TextButton(
-                      onPressed: _resendCode,
-                      child: Text(
-                        'Resend Code',
-                        style: TextStyle(
-                            color: primary, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-            ],
+    return AuthPage(
+      title: 'Enter the code',
+      subtitle: TextSpan(
+        text: 'Sent to ',
+        children: [
+          TextSpan(
+            text: '+91 ${widget.phone}',
+            style: const TextStyle(
+                color: AppColors.textColor, fontWeight: FontWeight.w600),
           ),
-        ),
+        ],
       ),
+      children: [
+        LayoutBuilder(builder: (context, box) {
+          final cell = ((box.maxWidth - 40) / 6).clamp(36.0, 52.0);
+          return PinCodeTextField(
+            appContext: context,
+            controller: _otpController,
+            autoDisposeControllers: false, // disposed by this screen
+            length: 6,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            animationType: AnimationType.fade,
+            autoFocus: true,
+            enabled: !isVerifying,
+            cursorColor: primary,
+            enableActiveFill: true,
+            backgroundColor: Colors.transparent,
+            textStyle: text.headlineSmall,
+            onChanged: (value) => setState(() => otp = value),
+            onCompleted: (value) {
+              setState(() => otp = value);
+              FocusScope.of(context).unfocus();
+            },
+            pinTheme: PinTheme(
+              shape: PinCodeFieldShape.box,
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              fieldHeight: 56,
+              fieldWidth: cell,
+              borderWidth: 1,
+              activeColor: AppColors.fieldBorder,
+              selectedColor: primary,
+              inactiveColor: AppColors.fieldBorder,
+              disabledColor: AppColors.border,
+              activeFillColor: Colors.white,
+              selectedFillColor: Colors.white,
+              inactiveFillColor: Colors.white,
+            ),
+          );
+        }),
+        const SizedBox(height: 8),
+        SubmitButton('Verify OTP',
+            onPressed: otp.length == 6 ? _verifyOtp : null, busy: isVerifying),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: isResending || isVerifying ? null : _resendCode,
+          child: Text(isResending ? 'Sending a new code…' : 'Resend Code'),
+        ),
+        TextButton(
+          onPressed: isVerifying ? null : () => Navigator.pop(context),
+          child: const Text('Change number'),
+        ),
+      ],
     );
   }
 }

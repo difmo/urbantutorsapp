@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import '../theme/theme_constants.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
 class CustomTeacherNavBar extends StatelessWidget {
   final int currentIndex;
-  final Function(int) onTap;
+  final ValueChanged<int> onTap;
 
   const CustomTeacherNavBar({
     super.key,
@@ -13,83 +12,16 @@ class CustomTeacherNavBar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final primaryColor = AppColors.primaryColor;
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 6,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
-      child: BottomNavigationBar(
-        currentIndex: currentIndex,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        selectedItemColor: primaryColor,
-        unselectedItemColor: Colors.grey,
-        selectedFontSize: 11,
-        unselectedFontSize: 10,
-        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold),
-        showUnselectedLabels: true,
+  Widget build(BuildContext context) => AppNavBar(
+        index: currentIndex,
         onTap: onTap,
-        items: [
-          _buildItem(FontAwesomeIcons.house, 'Home', 0, currentIndex),
-          _buildItem(FontAwesomeIcons.noteSticky, 'Notes', 1, currentIndex),
-          _buildItem(FontAwesomeIcons.book, 'PYQs', 2, currentIndex),
-          _buildItem(
-              FontAwesomeIcons.bookOpenReader, 'Courses', 3, currentIndex),
-          _buildItem(FontAwesomeIcons.comments, 'Chats', 4, currentIndex),
-          _buildItem(
-              FontAwesomeIcons.circleQuestion, 'Support', 5, currentIndex),
+        items: const [
+          NavItem(Icons.home_outlined, Icons.home, 'Home'),
+          NavItem(Icons.description_outlined, Icons.description, 'Notes'),
+          NavItem(Icons.quiz_outlined, Icons.quiz, 'PYQs'),
+          NavItem(Icons.menu_book_outlined, Icons.menu_book, 'Courses'),
+          NavItem(Icons.people_outline, Icons.people, 'Students'),
+          NavItem(Icons.help_outline, Icons.help, 'Support'),
         ],
-      ),
-    );
-  }
-
-  BottomNavigationBarItem _buildItem(
-      FaIconData icon, String label, int index, int current) {
-    final bool isActive = index == current;
-
-    return BottomNavigationBarItem(
-      icon: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? AppColors.primaryColor.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              shape: BoxShape.circle,
-            ),
-            child: FaIcon(
-              icon,
-              size: 22,
-              color: isActive ? AppColors.primaryColor : Colors.grey,
-            ),
-          ),
-          const SizedBox(height: 4),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            height: 3.5,
-            width: isActive ? 22 : 0,
-            decoration: BoxDecoration(
-              gradient: isActive
-                  ? LinearGradient(
-                      colors: [AppColors.primaryColor, AppColors.accentColor])
-                  : null,
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ],
-      ),
-      label: label,
-    );
-  }
+      );
 }

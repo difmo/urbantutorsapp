@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
+
 import 'login_screen.dart';
 import 'register_screen.dart';
-import '../../theme/theme_constants.dart';
 
 class RoleIntroScreen extends StatelessWidget {
   final String role;
@@ -9,125 +10,56 @@ class RoleIntroScreen extends StatelessWidget {
 
   const RoleIntroScreen({super.key, required this.role, required this.roleId});
 
+  static const _points = {
+    2: [
+      (Icons.near_me_outlined, 'See tuition enquiries near you'),
+      (Icons.toll_outlined, 'Use coins to unlock the ones you want'),
+      (Icons.menu_book_outlined, 'Notes, past papers and courses'),
+    ],
+    3: [
+      (Icons.person_search_outlined, 'Post what you need and hear from tutors'),
+      (Icons.home_work_outlined, 'Learn at home or online'),
+      (Icons.menu_book_outlined, 'Notes, past papers and courses'),
+    ],
+    5: [
+      (Icons.post_add_outlined, 'Post and manage your enquiries'),
+      (Icons.group_add_outlined, 'Invite your tutors to the app'),
+      (Icons.campaign_outlined, 'Share enquiries on social media'),
+    ],
+  };
+
   @override
   Widget build(BuildContext context) {
-    final formattedRole = "${role[0].toUpperCase()}${role.substring(1)}";
+    final text = Theme.of(context).textTheme;
+    void open(Widget page) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.primaryColor, AppColors.accentColor],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Logo Image
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: Colors.transparent,
-                    backgroundImage: const AssetImage('assets/icons/urban.png'),
-                  ),
-                  const SizedBox(height: 30),
-
-                  // Welcome Text
-                  Text(
-                    'Welcome ${formattedRole == "Private Tutor" ? "Sir / Ma'am" : formattedRole}.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  formattedRole == "Private Tutor"
-                      ? const Text(
-                          'Continue as a Private Tutor to Explore www.urbantutors.pro',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              color: Colors.white70, fontSize: 16),
-                        )
-                      : Text(
-                          "Continue as $formattedRole to Explore Urban Tutors.",
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 16),
-                        ),
-                  const SizedBox(height: 40),
-                // Login and Register Buttons
-                Row(
-                  children: [
-                    // Login Button
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => LoginScreen(
-                                role: role,
-                                roleId: roleId,
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.login),
-                        label: const Text('Login'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          backgroundColor: AppColors.primaryColor,
-                          side: BorderSide.none, // ✅ No border
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(width: 16),
-                    // Register Button
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  RegisterScreen(role: role, roleId: roleId),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.app_registration),
-                        label: const Text('Register'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          backgroundColor: AppColors.primaryColor,
-                          side: BorderSide.none, // ✅ No border
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+    return AuthPage(
+      title: Fmt.title(role),
+      subtitle: const TextSpan(text: "Here's what you can do in the app."),
+      children: [
+        for (final (icon, label) in _points[roleId] ?? _points[3]!)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Row(
+              children: [
+                Icon(icon, color: AppColors.primaryColor),
+                const SizedBox(width: 16),
+                Expanded(child: Text(label, style: text.bodyLarge)),
               ],
             ),
           ),
+        const SizedBox(height: 20),
+        ElevatedButton(
+          onPressed: () => open(RegisterScreen(role: role, roleId: roleId)),
+          child: const Text('Create an account'),
         ),
-      ),
-    ),
-  );
-}
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: () => open(LoginScreen(role: role, roleId: roleId)),
+          child: const Text('Log in'),
+        ),
+      ],
+    );
+  }
 }

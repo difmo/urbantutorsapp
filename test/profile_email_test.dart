@@ -87,7 +87,7 @@ void main() {
         .widget<TextFormField>(find.widgetWithText(TextFormField, label))
         .controller!
         .text;
-    final result = [text('Phone Number'), text('Email')];
+    final result = [text('Phone number'), text('Email')];
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
     Get.reset();

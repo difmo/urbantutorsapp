@@ -14,14 +14,10 @@ abstract class _AdminProfileScreenBase extends State<AdminProfileScreen> {
       ? Get.find<LocationController>()
       : Get.put(LocationController());
 
-  late final CoinsController _c;
-
   // Form state
   final _formKey = GlobalKey<FormState>();
 
   bool _saving = false;
-
-  bool _locLoading = false;
 
   // Text fields
   final _fullNameCtrl = TextEditingController();
@@ -74,19 +70,11 @@ abstract class _AdminProfileScreenBase extends State<AdminProfileScreen> {
 
   String? _agencyLogoUrl;
 
-  // Misc
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
   final List<Worker> _workers = [];
 
   @override
   void initState() {
     super.initState();
-
-    _c = Get.isRegistered<CoinsController>()
-        ? Get.find<CoinsController>()
-        : Get.put(CoinsController());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refreshAll());
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _hydrate();
@@ -111,6 +99,10 @@ abstract class _AdminProfileScreenBase extends State<AdminProfileScreen> {
       w.dispose();
     }
     _fullNameCtrl.dispose();
+    _bussinessInYearCtrl.dispose();
+    _fbPageLinkCtrl.dispose();
+    _instaLinkCtrl.dispose();
+    _teleLinkCtrl.dispose();
     _agencyNameCtrl.dispose();
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
@@ -269,53 +261,11 @@ abstract class _AdminProfileScreenBase extends State<AdminProfileScreen> {
     return "data:image/$ext;base64,${base64Encode(bytes)}";
   }
 
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
-  }
-
   // Providers
-  ImageProvider? _profileImageProvider() {
-    if (_profileImage != null) return FileImage(File(_profileImage!.path));
-    if (_profileImageUrl != null && _profileImageUrl!.isNotEmpty) {
-      final url = _profileImageUrl!.trim();
-      if (url.startsWith('data:image')) {
-        try {
-          final commaIdx = url.indexOf(',');
-          if (commaIdx != -1) {
-            final b64 = url.substring(commaIdx + 1);
-            return MemoryImage(base64Decode(b64));
-          }
-        } catch (_) {}
-      }
-      if (File(url).existsSync()) {
-        return FileImage(File(url));
-      }
-      if (url.contains('urbantutors.pro/data/') ||
-          url.contains('urbantutors.pro/storage/')) {
-        for (final m in ['/data/', '/storage/']) {
-          final idx = url.indexOf(m);
-          if (idx != -1 && File(url.substring(idx)).existsSync()) {
-            return FileImage(File(url.substring(idx)));
-          }
-        }
-        return null;
-      }
-      if (url.startsWith('http://') || url.startsWith('https://')) {
-        return NetworkImage(url);
-      }
-      final clean = url.replaceAll(r'\', '/');
-      final normalized = clean.startsWith('/') ? clean.substring(1) : clean;
-      return NetworkImage('https://urbantutors.pro/$normalized');
-    }
-    return null;
-  }
-
-  ImageProvider? _agencyLogoProvider() {
-    if (_agencyLogo != null) return FileImage(File(_agencyLogo!.path));
-    if (_agencyLogoUrl != null && _agencyLogoUrl!.isNotEmpty) {
-      final url = _agencyLogoUrl!.trim();
+  ImageProvider? _imageFor(XFile? picked, String? saved) {
+    if (picked != null) return FileImage(File(picked.path));
+    if (saved != null && saved.isNotEmpty) {
+      final url = saved.trim();
       if (url.startsWith('data:image')) {
         try {
           final commaIdx = url.indexOf(',');

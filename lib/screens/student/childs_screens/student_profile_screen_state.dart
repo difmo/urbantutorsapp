@@ -46,8 +46,6 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
 
   String? selectedClassName = 'Class';
 
-  late final CoinsController _c;
-
   // Image picker
   final ImagePicker _picker = ImagePicker();
 
@@ -68,12 +66,7 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _getCurrentLocation();
-    // CoinsController
-    _c = Get.isRegistered<CoinsController>()
-        ? Get.find<CoinsController>()
-        : Get.put(CoinsController());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refreshAll());
+    _getCurrentLocation(quiet: true);
 
     // ProfileUpdateController (do NOT fetch twice)
     _p = Get.isRegistered<ProfileUpdateController>()
@@ -228,74 +221,38 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
     _nameCtrl.dispose();
     _mobileCtrl.dispose();
     _localityCtrl.dispose();
+    pinCodeController.dispose();
     super.dispose();
   }
 
   // Get current location
-  Future<void> _getCurrentLocation() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        Get.snackbar('Error', 'Location services are disabled');
-        return;
+  bool _locating = false;
+
+  /// Fills the address from the phone's position. [quiet] is for doing it
+  /// unasked: nothing is announced and nothing already filled in is replaced.
+  Future<void> _getCurrentLocation({bool quiet = false}) async {
+    if (!quiet) setState(() => _locating = true);
+    final place = await findCurrentPlace(quiet: quiet);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (place == null) return;
+      if (!quiet || (_latitude ?? '').isEmpty) {
+        _latitude = place.latitude;
+        _longitude = place.longitude;
+        _placeId = place.locality.isNotEmpty
+            ? place.locality
+            : '${place.latitude},${place.longitude}';
       }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          Get.snackbar('Error', 'Location permission denied');
-          return;
-        }
+      if (place.pincode.isNotEmpty &&
+          (!quiet || pinCodeController.text.trim().isEmpty)) {
+        pinCodeController.text = place.pincode;
       }
-
-      if (permission == LocationPermission.deniedForever) {
-        Get.snackbar('Error', 'Location permissions are permanently denied');
-        return;
+      if (place.locality.isNotEmpty &&
+          (!quiet || _localityCtrl.text.trim().isEmpty)) {
+        _localityCtrl.text = place.locality;
       }
-
-      // Show loading indicator
-      if (mounted) setState(() {});
-
-      Position position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-
-      // Get address from coordinates with resilient HTTP fallback
-      final geo = await GeoHelper.getAddressFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-      final postalCode = geo?.postalCode;
-      final locality = geo?.locality;
-
-      if (mounted) {
-        setState(() {
-          _latitude = position.latitude.toString();
-          _longitude = position.longitude.toString();
-          // Use locality as place_id if available, otherwise use coordinates
-          _placeId = locality?.isNotEmpty == true
-              ? locality
-              : '${position.latitude},${position.longitude}';
-
-          if (postalCode != null && postalCode.isNotEmpty) {
-            pinCodeController.text = postalCode;
-          }
-
-          // Update locality field if we got address info
-          if (locality != null && locality.isNotEmpty) {
-            _localityCtrl.text = locality;
-          }
-        });
-        Get.snackbar('Success', 'Location retrieved successfully',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green.shade100);
-      }
-    } catch (e) {
-      if (mounted) setState(() {});
-      Get.snackbar('Error', 'Failed to get location: $e');
-    }
+    });
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -315,8 +272,7 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
   void _showPickerOptions() {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
@@ -332,7 +288,8 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
             ),
             if (_profileImage != null)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading:
+                    const Icon(Icons.delete_outline, color: AppColors.danger),
                 title: const Text("Remove"),
                 onTap: () {
                   if (mounted) {
@@ -359,14 +316,6 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
     }
   }
 
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
-  }
-
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
   ImageProvider? _avatarProvider() {
     if (_profileImage != null) return FileImage(File(_profileImage!.path));
     if (_profileImageUrl != null && _profileImageUrl!.isNotEmpty) {
@@ -375,38 +324,12 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
     return null;
   }
 
-  bool _isGeneric(String? s) {
-    if (s == null) return true;
-    final t = s.trim().toLowerCase();
-    return t.isEmpty ||
-        t == 'user' ||
-        t == 'student' ||
-        t == 'urban user' ||
-        t == 'tutor';
-  }
-
-  String _resolveName(String? serverName) {
-    final s = (serverName ?? '').trim();
-    final cached = StorageService.cachedUserName?.trim() ?? '';
-    if (!_isGeneric(s)) return s;
-    if (!_isGeneric(cached)) return cached;
-    return 'Student';
-  }
-
-  String _initialFromName(String? name) {
-    final n = _resolveName(name);
-    return n.characters.first.toUpperCase();
-  }
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
     if (_boardId == null || _classId == null) {
       if (mounted) {
-        Get.snackbar('Missing info', 'Please select Board and Class',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.redAccent,
-            colorText: Colors.white);
+        notify('Missing info', 'Please select Board and Class');
       }
       return;
     }
@@ -535,10 +458,7 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
     } catch (e, st) {
       debugPrint('Failed saving profile: $e\n$st');
       if (mounted) {
-        Get.snackbar('Error', 'Failed to save: ${e.toString()}',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.redAccent,
-            colorText: Colors.white);
+        notify('Error', 'Failed to save: ${e.toString()}');
       }
     } finally {
       if (mounted) setState(() => _saving = false);

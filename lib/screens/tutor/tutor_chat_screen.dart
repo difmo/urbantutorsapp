@@ -5,9 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/controllers/tutor_pro_controller.dart';
 import 'package:urbantutorsapp/models/nearby_student.dart';
+import 'package:urbantutorsapp/screens/tutor/pro_offer.dart';
 import 'package:urbantutorsapp/screens/tutor/pro_plan_picker.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
-import 'package:urbantutorsapp/theme/theme_constants.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
 class TutorChatScreen extends StatefulWidget {
   const TutorChatScreen({
@@ -118,88 +119,49 @@ class _TutorChatScreenState extends State<TutorChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: Obx(() {
-        if (_c.isLoading.value) {
-          return const Center(child: CircularProgressIndicator());
+        if (_c.isLoading.value && _c.students.isEmpty) {
+          return const LoadingList(leading: true);
         }
-
         if (_c.error.isNotEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(_isCoinError ? Icons.wallet : Icons.error_outline,
-                      color: Colors.red, size: 42),
-                  const SizedBox(height: 10),
-                  Text(_c.error.value, textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  if (_isCoinError)
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const TutorCoinsScreen()),
-                        );
-                      },
-                      icon: const Icon(Icons.account_balance_wallet_outlined),
-                      label: const Text('Upgrade Wallet'),
-                    )
-                  else
-                    OutlinedButton.icon(
-                      onPressed: _load,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
-                    ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        if (!_c.hasPro.value) {
-          return _ProUpsell(
-            onBuy: _c.isPurchasing.value
-                ? null
-                : _buyPro,
-            busy: _c.isPurchasing.value,
-          );
-        }
-
-        // Has Pro → show nearby students
-        if (_c.students.isEmpty) {
-          return RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
-                SizedBox(height: 120),
-                Center(
-                  child: Column(
-                    children: [
-                      Icon(Icons.people_outline,
-                          size: 64, color: Colors.black26),
-                      SizedBox(height: 10),
-                      Text('No Students Found Nearby',
-                          style: TextStyle(color: Colors.black54)),
-                    ],
+          return _isCoinError
+              ? MessageView(
+                  icon: Icons.toll_outlined,
+                  title: 'Not enough coins',
+                  message: _c.error.value,
+                  action: 'Add coins',
+                  onAction: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TutorCoinsScreen()),
                   ),
-                ),
-              ],
-            ),
-          );
+                )
+              : MessageView.error(message: _c.error.value, onRetry: _load);
         }
-
-        return RefreshIndicator(
-          onRefresh: _load,
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 36, 16, 16),
-            itemCount: _c.students.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (_, i) => _NearbyStudentCard(student: _c.students[i]),
+        if (!_c.hasPro.value) {
+          return ProOffer(busy: _c.isPurchasing.value, onBuy: _buyPro);
+        }
+        return PageWidth(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: _c.students.isEmpty
+                ? MessageView(
+                    icon: Icons.people_outline,
+                    title: 'No students nearby',
+                    message:
+                        'Nobody within ${widget.radiusKm} km is looking right now.',
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: _c.students.length + 1,
+                    separatorBuilder: (_, i) => i == 0
+                        ? const SizedBox.shrink()
+                        : const Divider(indent: 72),
+                    itemBuilder: (_, i) => i == 0
+                        ? SectionHeading(
+                            'Students within ${widget.radiusKm} km',
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4))
+                        : _StudentRow(student: _c.students[i - 1]),
+                  ),
           ),
         );
       }),
@@ -207,62 +169,8 @@ class _TutorChatScreenState extends State<TutorChatScreen> {
   }
 }
 
-/// ======= UI PARTS =======
-
-class _ProUpsell extends StatelessWidget {
-  const _ProUpsell({required this.onBuy, required this.busy});
-  final VoidCallback? onBuy;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(child: Container(
-        padding: const EdgeInsets.all(16),
-        constraints: const BoxConstraints(maxWidth: 540),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "Get Pro Membership to unlock:\n• Free chat with students/parents\n• Top listing visibility\n• Visible contact number for one year",
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.primaryColor, fontSize: 20),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 48,
-              width: 350,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF27AE60),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                icon: busy
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.workspace_premium, size: 24),
-                label: Text(
-                  busy ? 'Processing...' : 'Get Pro Membership Now',
-                  style: const TextStyle(fontSize: 18),
-                ),
-                onPressed: onBuy,
-              ),
-            ),
-          ],
-        ),
-      ),),
-    );
-  }
-}
-
-class _NearbyStudentCard extends StatelessWidget {
-  const _NearbyStudentCard({required this.student});
+class _StudentRow extends StatelessWidget {
+  const _StudentRow({required this.student});
   final NearbyStudent student;
 
   /// False when the server hides the number, e.g. "xxxxxx1949".
@@ -282,98 +190,26 @@ class _NearbyStudentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: AppColors.primaryColor.withValues(alpha: .12),
-            child: const Icon(Icons.person, color: Colors.black54),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(student.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 16)),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.school, size: 14, color: Colors.black45),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        student.subject.isEmpty
-                            ? 'Subject not specified'
-                            : student.subject,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.black54, fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(Icons.place, size: 14, color: Colors.black45),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        overflow: TextOverflow.ellipsis,
-                        '${student.distanceKm.toStringAsFixed(1)} km away',
-                        style:
-                            const TextStyle(color: Colors.black54, fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(Icons.phone, size: 14, color: Colors.black45),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        overflow: TextOverflow.ellipsis,
-                        student.mobile.isEmpty ? 'Hidden' : student.mobile,
-                        style:
-                            const TextStyle(color: Colors.black87, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (_callable)
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
-              icon: const Icon(Icons.call),
-              label: const Text('Call'),
+    return ListTile(
+      minTileHeight: 76,
+      leading: AppAvatar(name: student.name),
+      title: Text(Fmt.title(student.name),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleSmall),
+      subtitle: Text('${Fmt.join([
+            student.subject.isEmpty ? 'Any subject' : student.subject,
+            '${student.distanceKm.toStringAsFixed(1)} km away',
+          ])}\n'
+          '${student.mobile.isEmpty ? 'Number hidden' : student.mobile}'),
+      trailing: _callable
+          ? IconButton.outlined(
+              tooltip: 'Call ${student.name}',
+              icon: const Icon(Icons.call_outlined,
+                  color: AppColors.primaryColor),
               onPressed: () => _call(context),
-            ),
-        ],
-      ),
+            )
+          : null,
     );
   }
 }

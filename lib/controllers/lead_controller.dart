@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/models/lead__model.dart';
 import 'package:urbantutorsapp/services/lead_service.dart';
 
@@ -14,20 +15,17 @@ class LeadController extends GetxController {
 
     try {
       final response = await leadService.getLeads();
-   
+
       studentLeads.assignAll(response.data);
-      
+
       debugPrint("fromLeadcontroller");
-   debugPrint('$studentLeads');
-    }catch (e){
+      debugPrint('$studentLeads');
+    } catch (e) {
       debugPrint("ErrorFromLeadController");
       debugPrint(e.toString());
-      Get.snackbar('Error', e.toString());
-    }
-    finally{
+      notify('Error', e.toString());
+    } finally {
       isLoading.value = false;
     }
   }
-
-  
 }

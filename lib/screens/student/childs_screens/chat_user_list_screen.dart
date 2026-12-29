@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
 import 'package:urbantutorsapp/screens/student/childs_screens/chat_screen.dart';
-import 'package:urbantutorsapp/theme/theme_constants.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
 class ChatUserListScreen extends StatefulWidget {
   const ChatUserListScreen({super.key});
@@ -32,83 +32,44 @@ class _ChatUserListScreenState extends State<ChatUserListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = Theme.of(context).primaryColor;
-
-    return SafeArea(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Obx(() {
-          // If loading or data is null
-          if (_master.isLoading.value) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final teachers = _master.masterData.value?.data.teachers ?? [];
-
-          if (teachers.isEmpty) {
-            return const Center(child: Text("No Teachers Available"));
-          }
-
-          return ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: teachers.length,
-            separatorBuilder: (_, __) => const Divider(indent: 72, height: 1),
-            itemBuilder: (context, index) {
-              final teacher = teachers[index];
-              final name = teacher.name;
-              final email = teacher.mobile;
-              final profileChar = name.isNotEmpty ? name[0].toUpperCase() : '?';
-
-              return ListTile(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChatScreen(teacherName: name),
-                    ),
-                  );
-                },
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                leading: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(50),
-                    border: Border.all(color: AppColors.primaryColor),
-                  ),
-                  // test
-                  child: CircleAvatar(
-                    radius: 26,
-                    backgroundColor: primaryColor.withValues(alpha: 0.1),
-                    child: Text(
-                      profileChar,
-                      style: TextStyle(
-                        fontSize: 20,
-                        color: primaryColor,
-                        fontWeight: FontWeight.bold,
+    return PageWidth(
+      child: Obx(() {
+        final teachers = _master.masterData.value?.data.teachers ?? [];
+        if (_master.isLoading.value && teachers.isEmpty) {
+          return const LoadingList(leading: true);
+        }
+        return RefreshIndicator(
+          onRefresh: _master.fetchMasterData,
+          child: teachers.isEmpty
+              ? const MessageView(
+                  icon: Icons.people_outline,
+                  title: 'No tutors to show',
+                  message: 'Pull down to refresh.',
+                )
+              : ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: teachers.length,
+                  separatorBuilder: (_, __) => const Divider(indent: 72),
+                  itemBuilder: (_, i) {
+                    final t = teachers[i];
+                    return ListTile(
+                      minTileHeight: 68,
+                      leading: AppAvatar(name: t.name),
+                      title: Text(Fmt.title(t.name),
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: t.mobile.isEmpty ? null : Text(t.mobile),
+                      trailing: const Icon(Icons.chevron_right,
+                          color: AppColors.textFaint),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => ChatScreen(teacherName: t.name)),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
-                title: Text(
-                  name.toUpperCase(),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                  ),
-                ),
-                subtitle: Text(
-                  email,
-                  style: const TextStyle(color: Colors.black54, fontSize: 14),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: const Icon(Icons.arrow_forward_ios,
-                    size: 16, color: Colors.grey),
-              );
-            },
-          );
-        }),
-      ),
+        );
+      }),
     );
   }
 }

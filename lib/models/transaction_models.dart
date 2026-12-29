@@ -10,8 +10,9 @@ class TransactionsPayload {
   });
 
   factory TransactionsPayload.fromJson(Map<String, dynamic> json) {
-    final data = (json['data'] as List? ?? [])
-        .map((e) => TransactionEntry.fromJson(e as Map<String, dynamic>))
+    final data = (json['data'] is List ? json['data'] as List : const [])
+        .whereType<Map>()
+        .map((e) => TransactionEntry.fromJson(Map<String, dynamic>.from(e)))
         .toList();
     return TransactionsPayload(
       success: json['success'] == true,
@@ -45,25 +46,25 @@ class TransactionEntry {
   });
 
   factory TransactionEntry.fromJson(Map<String, dynamic> json) {
-    num(dynamic v) =>
-        v == null ? null : (v ? v : num(v).tryParse(v.toString()));
-     int(dynamic v) => num(v)?.toInt();
+    // The server sends some numbers as text.
+    int? int_(dynamic v) =>
+        v is num ? v.toInt() : num.tryParse('${v ?? ''}')?.toInt();
 
     return TransactionEntry(
-      id: int(json['id']) ?? 0,
-      userId: int(json['user_id']) ?? 0,
+      id: int_(json['id']) ?? 0,
+      userId: int_(json['user_id']) ?? 0,
       crBalance: (json['cr_balance'] ?? '0').toString(),
       drBalance: (json['dr_balance'] ?? '0').toString(),
-      grabLeadId: int(json['grablead_id']),
-      studentGetCourseId: int(json['stuentgetcourse_id']),
-      transactionsId: int(json['trasactions_id']),
+      grabLeadId: int_(json['grablead_id']),
+      studentGetCourseId: int_(json['stuentgetcourse_id']),
+      transactionsId: int_(json['trasactions_id']),
       reason: (json['reason'] ?? '').toString(),
       createdAt: (json['created_at'] ?? '').toString(),
     );
   }
 
   double get credit => double.tryParse(crBalance) ?? 0.0;
-  double get debit  => double.tryParse(drBalance) ?? 0.0;
-  bool   get isCredit => credit > 0;
-  bool   get isDebit  => debit  > 0;
+  double get debit => double.tryParse(drBalance) ?? 0.0;
+  bool get isCredit => credit > 0;
+  bool get isDebit => debit > 0;
 }

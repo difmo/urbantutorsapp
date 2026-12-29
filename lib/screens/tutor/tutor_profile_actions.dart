@@ -22,9 +22,7 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
   void _showPickerOptions({String type = 'profile'}) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
@@ -44,7 +42,8 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
                     (_backIdImage != null ||
                         (_backIdUrl != null && _backIdUrl!.isNotEmpty))))
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading:
+                    const Icon(Icons.delete_outline, color: AppColors.danger),
                 title: const Text("Remove"),
                 onTap: () {
                   setState(() {
@@ -68,71 +67,31 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
   }
 
   // -------------------- Location Logic --------------------
-  Future<void> _getCurrentLocation() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        Get.snackbar('Error', 'Location services are disabled');
-        return;
+  bool _locating = false;
+
+  /// Fills the address from the phone's position. [quiet] is for doing it
+  /// unasked: nothing is announced and nothing already filled in is replaced.
+  Future<void> _getCurrentLocation({bool quiet = false}) async {
+    if (!quiet) setState(() => _locating = true);
+    final place = await findCurrentPlace(quiet: quiet);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (place == null) return;
+      if (!quiet || (_latitude ?? '').isEmpty) {
+        _latitude = place.latitude;
+        _longitude = place.longitude;
       }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          Get.snackbar('Error', 'Location permission denied');
-          return;
-        }
+      if (place.pincode.isNotEmpty &&
+          (!quiet || _zipcodeCtrl.text.trim().isEmpty)) {
+        _zipcodeCtrl.text = place.pincode;
       }
-
-      if (permission == LocationPermission.deniedForever) {
-        Get.snackbar('Error', 'Location permissions are permanently denied');
-        return;
-      }
-
-      if (mounted) setState(() => _locLoading = true);
-
-      Position position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-
-      final geo = await GeoHelper.getAddressFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-      final postalCode = geo?.postalCode;
-
-      if (mounted) {
-        setState(() {
-          _latitude = position.latitude.toString();
-          _longitude = position.longitude.toString();
-          if (postalCode != null && postalCode.isNotEmpty) {
-            _zipcodeCtrl.text = postalCode;
-          }
-          _locLoading = false;
-        });
-        Get.snackbar('Success', 'Location retrieved successfully',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green.shade100);
-      }
-    } catch (e) {
-      if (mounted) setState(() => _locLoading = false);
-      Get.snackbar('Error', 'Failed to get location: $e');
-    }
+    });
   }
 
   Future<void> _save() async {
-    if ((modeVal ?? '').isEmpty) {
-      Get.snackbar('Teaching mode', 'Please select a teaching mode.',
-          snackPosition: SnackPosition.BOTTOM);
-      return;
-    }
     if (!_formKey.currentState!.validate()) {
-      Get.snackbar('Error', 'Please fill all required fields',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.redAccent,
-          colorText: Colors.white);
+      notify('Error', 'Please fill all required fields');
       return;
     }
 
@@ -141,10 +100,7 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
       final uidStr = await StorageService.getUserId();
       final userId = int.tryParse('$uidStr') ?? 0;
       if (userId <= 0) {
-        Get.snackbar('Error', 'No User ID Found',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.redAccent,
-            colorText: Colors.white);
+        notify('Error', 'No User ID Found');
         return;
       }
 
@@ -428,13 +384,7 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
         await _p.fetchProfileForTutor();
 
         if (!mounted) return;
-        Get.snackbar(
-          'Success',
-          'Profile updated successfully',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
+        notify('Success', 'Profile updated successfully');
 
         if (Navigator.canPop(context)) {
           Navigator.pop(context);
@@ -443,73 +393,10 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
         }
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to update profile: $e',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.redAccent,
-          colorText: Colors.white);
+      notify('Error', 'Failed to update profile: $e');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  void _showImagePreview(BuildContext context,
-      {required String title, ImageProvider? imageProvider}) {
-    if (imageProvider == null) return;
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.topRight,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 20,
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: InteractiveViewer(
-                      child: Image(
-                        image: imageProvider,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.black87),
-                onPressed: () => Navigator.pop(ctx),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Future<String> _publicProfileUrl() async {

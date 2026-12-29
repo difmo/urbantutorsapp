@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/models/notes_models.dart';
 import 'package:urbantutorsapp/services/notes_service.dart';
 
@@ -28,7 +29,7 @@ class NotesController extends GetxController {
       await body();
     } catch (e) {
       error.value = e.toString();
-      Get.snackbar('Error', e.toString(), snackPosition: SnackPosition.BOTTOM);
+      notify('Error', e.toString());
     } finally {
       loading.value = false;
     }
@@ -53,12 +54,11 @@ class NotesController extends GetxController {
       _run(loadingSubjects, () async {
         subjects.clear();
         chapters.clear();
-        subjects.assignAll(
-            await _svc.fetchSubjects(
-              boardId: boardId,
-              classId: classId,
-              type: _type(type),
-            ));
+        subjects.assignAll(await _svc.fetchSubjects(
+          boardId: boardId,
+          classId: classId,
+          type: _type(type),
+        ));
       });
 
   // Fetch Chapters
@@ -70,13 +70,12 @@ class NotesController extends GetxController {
   }) =>
       _run(loadingChapters, () async {
         chapters.clear();
-        chapters.assignAll(
-            await _svc.fetchChapters(
-              subjectId: subjectId,
-              boardId: boardId,
-              classId: classId,
-              type: _type(type),
-            ));
+        chapters.assignAll(await _svc.fetchChapters(
+          subjectId: subjectId,
+          boardId: boardId,
+          classId: classId,
+          type: _type(type),
+        ));
       });
 
   // Fetch Chapter Details

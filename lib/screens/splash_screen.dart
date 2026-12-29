@@ -5,7 +5,6 @@ import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
 import 'package:urbantutorsapp/screens/welcome/welcome_screen.dart';
 import 'package:urbantutorsapp/utils/home_router.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
-import '../theme/theme_constants.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -15,7 +14,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late AnimationController _logoController;
   late Animation<double> _logoAnimation;
 
@@ -29,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen>
     _masterDataController.fetchMasterData();
     _logoController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 500),
     );
     _logoAnimation = CurvedAnimation(
       parent: _logoController,
@@ -126,72 +125,24 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppColors.primaryColor;
-    final accent = AppColors.accentColor;
-
+    final text = Theme.of(context).textTheme;
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [primary, accent],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: Center(
-          child: FadeTransition(
-            opacity: _logoAnimation,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                    child: CircleAvatar(
-                      radius: 58,
-                      backgroundColor: Colors.white,
-                      child: CircleAvatar(
-                        radius: 40,
-                        backgroundColor: Colors.transparent,
-                        child: ClipOval(
-                          child: Image.asset(
-                            'assets/icons/urban.png',
-                            width: 80, // same as diameter
-                            height: 80,
-                            fit: BoxFit
-                                .cover, // ensures the image fills the circle
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  Text(
-                    'Urban Tutors',
-                    style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      letterSpacing: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Empowering Learning Everywhere',
-                    style: TextStyle(fontSize: 16, color: Colors.white70),
-                  ),
-                  const SizedBox(height: 40),
-                  const CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                ],
+      body: Center(
+        child: FadeTransition(
+          opacity: _logoAnimation,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset('assets/icons/urban.png', width: 88, height: 88),
+              const SizedBox(height: 20),
+              Text('Urban Tutors', style: text.headlineMedium),
+              const SizedBox(height: 32),
+              const SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2.4, semanticsLabel: 'Loading'),
               ),
-            ),
+            ],
           ),
         ),
       ),

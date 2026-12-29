@@ -337,7 +337,14 @@ final _http = MockClient((req) async {
       'chapter_id': 1,
       'ChapterName': 'Quadratic Equations and Their Real-World Applications',
       'subjectname': 'Maths',
-      'chapter_detail': [],
+      'chapter_detail': [
+        {
+          'id': 1,
+          'heding_name': 'What is a quadratic equation?',
+          'image': 'figure.png',
+          'content': 'An equation of the form ax² + bx + c = 0. ' * 6,
+        }
+      ],
     };
   } else if (path.contains('chapter')) {
     data = [

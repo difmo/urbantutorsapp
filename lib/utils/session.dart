@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/controllers/auth_controller.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/get_pro_membership_controller.dart';
@@ -110,9 +111,7 @@ class Session {
       // Show the notice once the welcome screen has rendered, so it has an
       // overlay to attach to.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Get.snackbar('Urban Tutors', message,
-            snackPosition: SnackPosition.BOTTOM,
-            margin: const EdgeInsets.all(12));
+        notify('Urban Tutors', message);
       });
       WidgetsBinding.instance.scheduleFrame();
     } finally {

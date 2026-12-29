@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:urbantutorsapp/screens/student/search_tutor_screen.dart';
-import 'package:urbantutorsapp/theme/theme_constants.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
 /// Chat with a tutor.
 ///
@@ -16,42 +16,15 @@ class ChatScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(teacherName),
-        backgroundColor: AppColors.primaryColor,
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.forum_outlined,
-                  size: 64, color: AppColors.primaryColor),
-              const SizedBox(height: 16),
-              const Text(
-                'In-app chat is coming soon',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'To connect with a tutor now, post your requirement. '
-                'Matching tutors will contact you directly.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black54, fontSize: 15),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.search_rounded),
-                label: const Text('Search a Private Tutor'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SearchTutorScreen()),
-                ),
-              ),
-            ],
-          ),
+      appBar: PageBar(Fmt.title(teacherName)),
+      body: MessageView(
+        icon: Icons.forum_outlined,
+        title: 'Chat isn’t available yet',
+        message: 'Post what you need and matching tutors will contact you.',
+        action: 'Find a tutor',
+        onAction: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SearchTutorScreen()),
         ),
       ),
     );

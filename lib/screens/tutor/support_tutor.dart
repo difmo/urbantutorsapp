@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:urbantutorsapp/widgets/support_body.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
 class SupportTutor extends StatelessWidget {
   const SupportTutor({super.key, this.showAppBar = false});
@@ -9,7 +10,7 @@ class SupportTutor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: showAppBar ? AppBar(title: const Text('Get Support')) : null,
+        appBar: showAppBar ? const PageBar('Support') : null,
         body: const SafeArea(child: SupportBody(faqs: SupportBody.tutor)),
       );
 }

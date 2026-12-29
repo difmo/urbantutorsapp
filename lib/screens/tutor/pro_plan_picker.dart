@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/masterdata_modal.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
 /// Lets the tutor choose one of the Pro plans configured on the server
 /// (master_data → teacher_pro_subscription) and confirm the coin price.
@@ -15,8 +17,7 @@ Future<int?> pickProPlan(BuildContext context) async {
       .where((p) => p.status == 1)
       .toList();
   if (plans.isEmpty) {
-    Get.snackbar('Pro Membership', 'No plans are available right now.',
-        snackPosition: SnackPosition.BOTTOM);
+    notify('Pro Membership', 'No plans are available right now.');
     return null;
   }
 
@@ -29,17 +30,20 @@ Future<int?> pickProPlan(BuildContext context) async {
         children: [
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
-            child: Text('Choose a Pro Plan',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            child: SectionHeading('Choose a plan',
+                padding: EdgeInsets.symmetric(horizontal: 16)),
           ),
           ...plans.map((p) => ListTile(
-                leading: const Icon(Icons.workspace_premium),
+                leading: const Icon(Icons.workspace_premium_outlined),
                 title: Text(p.subscriptionType),
                 subtitle: p.description.trim().isEmpty
                     ? null
                     : Text(p.description.trim()),
                 trailing: Text('${_price(p.price)} coins',
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                    style: Theme.of(ctx)
+                        .textTheme
+                        .titleMedium!
+                        .copyWith(color: AppColors.coin)),
                 onTap: () => Navigator.pop(ctx, p),
               )),
           const SizedBox(height: 8),
@@ -58,15 +62,14 @@ Future<int?> pickProPlan(BuildContext context) async {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('CANCEL')),
-        ElevatedButton(
+            child: const Text('Cancel')),
+        TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('BUY')),
+            child: const Text('Buy')),
       ],
     ),
   );
   return ok == true ? plan.id : null;
 }
 
-String _price(String raw) =>
-    (double.tryParse(raw) ?? 0).toStringAsFixed(0);
+String _price(String raw) => Fmt.number((double.tryParse(raw) ?? 0).round());

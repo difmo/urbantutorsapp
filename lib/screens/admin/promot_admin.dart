@@ -1,19 +1,11 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/lead_controller.dart';
-import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
 import 'package:urbantutorsapp/models/lead__model.dart';
-import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
-import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
-import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/widgets/admin_drawer.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
 class PromotAdmin extends StatefulWidget {
   const PromotAdmin({super.key});
@@ -28,329 +20,127 @@ class _PromotAdminState extends State<PromotAdmin> {
   static const _playStoreUrl =
       'https://play.google.com/store/apps/details?id=pro.urbantutors.app';
 
-  /// 🔹 Facebook Share
+  /// What a tutor needs to know to pick the lead up in the app.
+  static String _message(StudentLead lead) => [
+        'New tuition lead #${lead.id}',
+        Fmt.join([lead.subjectName, lead.courseName, lead.mode]),
+        Fmt.place(lead.location, lead.state),
+        '\nGet the app: $_playStoreUrl',
+      ].where((l) => l.isNotEmpty).join('\n');
+
+  /// Facebook Share
   void _shareToFacebook(StudentLead lead) {
     // The app has no public lead pages, so share the Play Store listing.
     final url =
         "https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent(_playStoreUrl)}";
-    SharePlus.instance.share(ShareParams(text: url, subject: "Check this Lead on Facebook!"));
+    SharePlus.instance
+        .share(ShareParams(text: url, subject: "Check this Lead on Facebook!"));
   }
 
-  /// 🔹 Instagram Share
+  /// Instagram Share
   void _shareToInstagram(StudentLead lead) {
-    final text = "📢 New Lead Available!\n\nLead No: ${lead.id}\n\n"
-        "👉 Download the app: https://play.google.com/store/apps/details?id=pro.urbantutors.app";
-    SharePlus.instance.share(ShareParams(text: text, subject: "Check this Lead on Instagram!"));
+    final text = _message(lead);
+    SharePlus.instance.share(
+        ShareParams(text: text, subject: "Check this Lead on Instagram!"));
   }
 
-  /// 🔹 WhatsApp Share
+  /// WhatsApp Share
   void _shareToWhatsApp(StudentLead lead) {
-    final text = "📢 New Lead Available!\n\nLead No: ${lead.id}\n\n"
-        "👉 Download the app: $_playStoreUrl";
+    final text = _message(lead);
     // Open WhatsApp with the message ready; fall back to the share sheet.
     final uri = Uri.parse("https://wa.me/?text=${Uri.encodeComponent(text)}");
     launchUrl(uri, mode: LaunchMode.externalApplication).then((opened) {
-      if (!opened) SharePlus.instance.share(ShareParams(text: text, subject: "Share Lead on WhatsApp"));
+      if (!opened) {
+        SharePlus.instance
+            .share(ShareParams(text: text, subject: "Share Lead on WhatsApp"));
+      }
     }).catchError((_) {
-      SharePlus.instance.share(ShareParams(text: text, subject: "Share Lead on WhatsApp"));
+      SharePlus.instance
+          .share(ShareParams(text: text, subject: "Share Lead on WhatsApp"));
     });
   }
 
   @override
   void initState() {
     super.initState();
-    leadController.fetchLeads(); // ✅ fetch only once
-    _c = Get.isRegistered<CoinsController>()
-        ? Get.find<CoinsController>()
-        : Get.put(CoinsController());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refreshAll());
-
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (_master.masterData.value == null) {
-        await _master.fetchMasterData();
-      }
-      if (_p.adminProfileData.value == null && !_p.isLoading.value) {
-        await _p.fetchProfileForAdmin();
-      }
-    });
-  }
-
-  final _titleCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _descCtrl.dispose();
-    super.dispose();
-  }
-
-  // Controllers
-  final ProfileUpdateController _p = Get.isRegistered<ProfileUpdateController>()
-      ? Get.find<ProfileUpdateController>()
-      : Get.put(ProfileUpdateController());
-
-  final MasterDataController _master = Get.isRegistered<MasterDataController>()
-      ? Get.find<MasterDataController>()
-      : Get.put(MasterDataController());
-
-  late final CoinsController _c;
-
-  // Misc
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => leadController.fetchLeads());
   }
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppColors.primaryColor;
-    final accent = AppColors.accentColor;
-    leadController.fetchLeads();
     return Scaffold(
-      backgroundColor: Colors.white,
-      key: _scaffoldKey,
-      extendBodyBehindAppBar: true,
-      endDrawer: Admindrawer(),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        toolbarHeight: 76,
-        titleSpacing: 0,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light,
-          statusBarBrightness: Brightness.dark,
-        ),
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [primary, accent],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        title: Obx(() {
-          final loadingCoins = _c.loadingCoins.value || _c.loadingMyCoins.value;
-          final wallet = _c.myCoins.value;
-          final balanceNum = _toNum(wallet?.available);
-          final balanceText = balanceNum.toStringAsFixed(0);
-
-          final prof = _p.adminProfileData.value;
-          final name =
-              (prof?.tutorburoName ?? prof?.fullName)?.trim() ?? '';
-          final displayName =
-              name.isEmpty ? 'Bureau' : name.split(RegExp(r'\s+')).first;
-
-          if (loadingCoins && wallet == null && prof == null) {
-            return const SizedBox(
-              height: 24,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
-            );
-          }
-          return _Header(
-            primary: primary,
-            accent: accent,
-            initial: (displayName.isEmpty ? 'S' : displayName[0].toUpperCase()),
-            greeting: "Promote",
-            name: displayName,
-            balance: balanceText,
-            onCoinTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CoinsStudentScreen()),
-              );
-            },
-          );
-        }),
-        actions: [
-          Builder(
-            builder: (ctx) => IconButton(
-              icon: const Icon(
-                Icons.menu,
-                color: Colors.white,
-                size: 45,
-              ),
-              onPressed: () => Scaffold.maybeOf(ctx)?.openEndDrawer(),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
+      appBar: const PageBar('Promote'),
+      body: PageWidth(
         child: Obx(() {
-          if (leadController.isLoading.value) {
-            return const Center(child: CircularProgressIndicator());
-          }
           final leads = leadController.studentLeads;
-          if (leads.isEmpty) {
-            return const Center(
-              child: Text(
-                "No Leads Available",
-                style: TextStyle(fontSize: 16, color: Colors.black54),
-              ),
-            );
+          if (leadController.isLoading.value && leads.isEmpty) {
+            return const LoadingList();
           }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: leads.length,
-            itemBuilder: (context, index) {
-              final lead = leads[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: AppColors.primaryColor, width: 1),
-                ),
-                elevation: 4,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          Container(
-                            height: 20,
-                            width: 20,
-                            decoration: BoxDecoration(
-                                color: lead.shareStatus == 0
-                                    ? Colors.red
-                                    : Colors.green,
-                                borderRadius:
-                                    BorderRadius.all(Radius.circular(15))),
-                            child: SizedBox(),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text("Lead No: ${lead.id}",
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 16)),
-                          ),
-                          IconButton(
-                            icon: const FaIcon(
-                              FontAwesomeIcons.facebook,
-                              color: Colors.blue,
-                            ),
-                            tooltip: "Facebook",
-                            onPressed: () => _shareToFacebook(lead),
-                          ),
-                          IconButton(
-                            icon: const FaIcon(
-                              FontAwesomeIcons.instagram,
-                              color: Colors.purple,
-                            ),
-                            tooltip: "Instagram",
-                            onPressed: () => _shareToInstagram(lead),
-                          ),
-                          IconButton(
-                            icon: const FaIcon(
-                              FontAwesomeIcons.whatsapp,
-                              color: Colors.green,
-                            ),
-                            tooltip: "WhatsApp",
-                            onPressed: () => _shareToWhatsApp(lead),
-                          ),
-                        ],
-                      ),
-                    ],
+          return RefreshIndicator(
+            onRefresh: leadController.fetchLeads,
+            child: leads.isEmpty
+                ? const MessageView(
+                    icon: Icons.campaign_outlined,
+                    title: 'Nothing to promote yet',
+                    message: 'Post a lead first, then share it here.',
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: leads.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (_, i) => _row(leads[i]),
                   ),
-                ),
-              );
-            },
           );
         }),
       ),
     );
   }
-}
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.primary,
-    required this.accent,
-    required this.onCoinTap,
-    required this.balance,
-    required this.initial,
-    required this.greeting,
-    required this.name,
-  });
-
-  final Color primary;
-  final Color accent;
-  final VoidCallback onCoinTap;
-  final String balance;
-
-  final String initial;
-  final String greeting;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                ),
-              ),
-            ],
-          ),
-        ),
-        InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onCoinTap,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(22),
-                    border:
-                        Border.all(width: 1, color: AppColors.primaryColor)),
-                child: Row(
+  Widget _row(StudentLead lead) {
+    final text = Theme.of(context).textTheme;
+    final title = Fmt.join([lead.subjectName, lead.courseName]);
+    Widget share(FaIconData icon, String name, VoidCallback onTap) =>
+        IconButton(
+          tooltip: 'Share on $name',
+          onPressed: onTap,
+          icon: FaIcon(icon, size: 22, color: AppColors.textMuted),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title.isEmpty ? 'Lead #${lead.id}' : title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const SizedBox(width: 6),
-                    Text(
-                      "$balance coins",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
+                    Text('#${lead.id}', style: text.bodySmall),
+                    lead.shareStatus == 0
+                        ? const StatusBadge('Not shared')
+                        : const StatusBadge('Shared', tone: Tone.success),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-      ],
+          share(FontAwesomeIcons.whatsapp, 'WhatsApp',
+              () => _shareToWhatsApp(lead)),
+          share(FontAwesomeIcons.facebook, 'Facebook',
+              () => _shareToFacebook(lead)),
+          share(FontAwesomeIcons.instagram, 'Instagram',
+              () => _shareToInstagram(lead)),
+        ],
+      ),
     );
   }
 }
-
-// -------------------- Multi-select Helpers (kept for future use) --------------------

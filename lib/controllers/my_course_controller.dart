@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -55,7 +56,9 @@ class MyCourseController extends GetxController {
     try {
       final view = await _svc.getViewInfo(item.courseId);
       var url = view.url.trim();
-      if (url.isEmpty) throw ApiException('No preview available for this course');
+      if (url.isEmpty) {
+        throw ApiException('No preview available for this course');
+      }
 
       if (!url.contains('://')) {
         // guess relative path
@@ -65,10 +68,10 @@ class MyCourseController extends GetxController {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
-        Get.snackbar('Error', 'Cannot open: $url');
+        notify('Error', 'Cannot open: $url');
       }
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      notify('Error', e.toString());
     } finally {
       openingCourseId.value = 0;
     }

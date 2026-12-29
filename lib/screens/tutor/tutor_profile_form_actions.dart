@@ -37,10 +37,7 @@ abstract class _TutorProfileFormScreenActions
   void _showPickerOptions(String type) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+      showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
@@ -65,7 +62,8 @@ abstract class _TutorProfileFormScreenActions
                         (_profileImageUrl != null &&
                             _profileImageUrl!.isNotEmpty))))
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading:
+                    const Icon(Icons.delete_outline, color: AppColors.danger),
                 title: const Text("Remove"),
                 onTap: () {
                   setState(() {
@@ -161,8 +159,7 @@ abstract class _TutorProfileFormScreenActions
         !profileImageOk ||
         !frontOk ||
         !backOk) {
-      Get.snackbar('Error', 'Please fill all required fields.',
-          snackPosition: SnackPosition.BOTTOM);
+      notify('Error', 'Please complete the fields marked in red.');
       return;
     }
 
@@ -172,10 +169,7 @@ abstract class _TutorProfileFormScreenActions
       final userId = int.tryParse('$uidStr') ?? 0;
       debugPrint('$userId');
       if (userId <= 0) {
-        Get.snackbar('Error', 'No User ID Found',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.redAccent,
-            colorText: Colors.white);
+        notify('Error', 'No User ID Found');
         return;
       }
 
@@ -443,13 +437,7 @@ abstract class _TutorProfileFormScreenActions
           }
           Get.offAll(() => const TeacherPendingScreen());
         } else {
-          Get.snackbar(
-            'Success',
-            'Profile updated successfully',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green,
-            colorText: Colors.white,
-          );
+          notify('Success', 'Profile updated successfully');
 
           if (!mounted) return;
           if (Navigator.canPop(context)) {
@@ -460,158 +448,29 @@ abstract class _TutorProfileFormScreenActions
         }
       }
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      notify('Error', e.toString());
     } finally {
       if (mounted) setState(() => _overlayLoading = false);
     }
   }
 
-  void _showImagePreview(BuildContext context,
-      {required String title, ImageProvider? imageProvider}) {
-    if (imageProvider == null) return;
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.topRight,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 20,
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: InteractiveViewer(
-                      child: Image(
-                        image: imageProvider,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.black87),
-                onPressed: () => Navigator.pop(ctx),
-              ),
+  Future<void> _showUnderReviewDialog(BuildContext context) => showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Profile submitted'),
+          content: const Text(
+              'We will check it within 24 hours. The app opens as soon as '
+              'you’re verified.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                Get.offAll(() => const TeacherPendingScreen());
+              },
+              child: const Text('OK'),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Future<void> _showUnderReviewDialog(BuildContext context) {
-    return showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 24,
-          vertical: 24,
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: Colors.orange.shade50,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.access_time_filled_rounded,
-                size: 46,
-                color: Colors.orange.shade700,
-              ),
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              "Your profile is under verification",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "Kindly Wait...",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: Colors.orange.shade800,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              "Our team will verify your account within 24 hours,\nthen you can start exploring all opportunities.",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey.shade700,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Get.offAll(() => const TeacherPendingScreen());
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  "OK",
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      );
 }

@@ -11,7 +11,7 @@ import 'package:urbantutorsapp/models/tutor_lead.dart';
 import 'package:urbantutorsapp/screens/tutor/enquiry_details_page_tutor.dart';
 import 'package:urbantutorsapp/screens/tutor/grabbed_lead_details_page.dart';
 
-import '../../theme/theme_constants.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
 class DashboardHomeTab extends StatefulWidget {
   const DashboardHomeTab({super.key});
@@ -25,7 +25,7 @@ class _DashboardHomeTabState extends State<DashboardHomeTab>
   RangeValues _nearbyRange = const RangeValues(1, 15);
   RangeValues _allRange = const RangeValues(1, 50);
 
-  late final TabController _tab; // <— to know which tab is active
+  late final TabController _tab;
 
   final TutorLeadsController _leads = Get.put(TutorLeadsController());
   late final CoinsController _coins;
@@ -34,8 +34,7 @@ class _DashboardHomeTabState extends State<DashboardHomeTab>
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 3, vsync: this, initialIndex: 1)
-      ..addListener(() => setState(() {})); // rebuild when tab changes
+    _tab = TabController(length: 3, vsync: this, initialIndex: 1);
 
     _coins = Get.isRegistered<CoinsController>()
         ? Get.find<CoinsController>()
@@ -57,7 +56,10 @@ class _DashboardHomeTabState extends State<DashboardHomeTab>
     final t = _p.tutorprofileData.value;
     final lat = double.tryParse(e.latitude.trim());
     final lng = double.tryParse(e.longitude.trim());
-    if (t?.latitude == null || t?.longitude == null || lat == null || lng == null) {
+    if (t?.latitude == null ||
+        t?.longitude == null ||
+        lat == null ||
+        lng == null) {
       return null;
     }
     return Geolocator.distanceBetween(t!.latitude!, t.longitude!, lat, lng) /
@@ -75,304 +77,170 @@ class _DashboardHomeTabState extends State<DashboardHomeTab>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final primary = AppColors.primaryColor;
-    final accent = AppColors.accentColor;
+  void dispose() {
+    _tab.dispose();
+    super.dispose();
+  }
 
-    return DefaultTabController(
-      length: 3,
-      child: SafeArea(
-        child: Scaffold(
-          body: Column(
-            children: [
-              Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [primary, accent],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        TabBar(
+          controller: _tab,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          tabs: const [
+            Tab(text: 'Nearby'),
+            Tab(text: 'All enquiries'),
+            Tab(text: 'Connected'),
+          ],
+        ),
+        Expanded(
+          child: Obx(() {
+            // Read here so every tab rebuilds with them.
+            final loading = _leads.isLoading.value;
+            final error = _leads.error.value;
+            _leads.grabbedLeads.length;
+            _p.tutorprofileData.value;
+            final all = _leads.leads.toList();
+            return PageWidth(
+              child: TabBarView(
+                controller: _tab,
+                children: [
+                  _leadList(
+                    all.where(
+                        (e) => _isOffline(e) && _inRange(e, _nearbyRange)),
+                    loading: loading && all.isEmpty,
+                    error: all.isEmpty ? error : '',
+                    onRefresh: _leads.refreshAll,
+                    range: _DistanceFilter(
+                      range: _nearbyRange,
+                      max: 15,
+                      onChanged: (v) => setState(() => _nearbyRange = v),
+                    ),
+                    empty: const MessageView(
+                      icon: Icons.location_searching,
+                      title: 'No home tuition in this range',
+                      message: 'Try a wider distance, or pull down to refresh.',
                     ),
                   ),
-                  child: PreferredSize(
-                    preferredSize:
-                        const Size.fromHeight(40), // smaller than default
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: Colors.white.withValues(alpha: 0.25),
-                        ),
-                        TabBar(
-                          controller: _tab, // <—
-                          labelColor: Colors.white,
-                          unselectedLabelColor: Colors.white70,
-                          indicatorColor: Colors.white,
-                          labelPadding: EdgeInsets.zero,
-                          indicatorPadding: EdgeInsets.zero,
-                          tabs: const [
-                            Tab(
-                                height: 48,
-                                iconMargin: EdgeInsets.only(bottom: 2),
-                                icon: Icon(Icons.location_on, size: 18),
-                                text: "Nearby Enquiries"),
-                            Tab(
-                                height: 48,
-                                iconMargin: EdgeInsets.only(bottom: 2),
-                                icon: Icon(Icons.message, size: 18),
-                                text: "All Enquiries"),
-                            Tab(
-                                height: 48,
-                                iconMargin: EdgeInsets.only(bottom: 2),
-                                icon: Icon(Icons.check_circle, size: 18),
-                                text: "Connected"),
-                          ],
-                        ),
-                      ],
+                  _leadList(
+                    all.where((e) => _inRange(e, _allRange)),
+                    loading: loading && all.isEmpty,
+                    error: all.isEmpty ? error : '',
+                    onRefresh: _leads.refreshAll,
+                    range: _DistanceFilter(
+                      range: _allRange,
+                      max: 50,
+                      onChanged: (v) => setState(() => _allRange = v),
                     ),
-                  )),
-              // ---- Select Range header (varies by tab) ----
-              if (_tab.index == 0) ...[
-                // Nearby: 1 – 15 km
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Range:',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 16),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${_nearbyRange.start.round()} Km',
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            trackHeight: 2,
-                            rangeThumbShape: const RoundRangeSliderThumbShape(
-                              enabledThumbRadius: 5,
-                              elevation: 0,
-                              pressedElevation: 0,
-                            ),
-                            overlayShape:
-                                const RoundSliderOverlayShape(overlayRadius: 0),
-                            overlayColor: Colors.transparent,
-                            activeTrackColor: AppColors.accentColor,
-                            inactiveTrackColor: Colors.grey,
-                            thumbColor: AppColors.accentColor,
-                          ),
-                          child: RangeSlider(
-                            values: _nearbyRange,
-                            min: 1,
-                            max: 15,
-                            divisions: 14,
-                            labels: RangeLabels(
-                              '${_nearbyRange.start.round()} km',
-                              '${_nearbyRange.end.round()} km',
-                            ),
-                            onChanged: (v) => setState(() {
-                              _nearbyRange = RangeValues(
-                                v.start.clamp(1.0, 15.0),
-                                v.end.clamp(1.0, 15.0),
-                              );
-                            }),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        '15 km',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
+                    empty: const MessageView(
+                      icon: Icons.inbox_outlined,
+                      title: 'No enquiries right now',
+                      message: 'New ones appear here. Pull down to refresh.',
+                    ),
                   ),
-                ),
-              ] else if (_tab.index == 1) ...[
-                // All Enquiries: 1 – 50 km
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Range:',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 16),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${_allRange.start.round()} Km',
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            trackHeight: 2,
-                            rangeThumbShape: const RoundRangeSliderThumbShape(
-                              enabledThumbRadius: 5,
-                              elevation: 0,
-                              pressedElevation: 0,
-                            ),
-                            overlayShape:
-                                const RoundSliderOverlayShape(overlayRadius: 0),
-                            overlayColor: Colors.transparent,
-                            activeTrackColor: AppColors.accentColor,
-                            inactiveTrackColor: Colors.grey,
-                            thumbColor: AppColors.accentColor,
-                          ),
-                          child: RangeSlider(
-                            values: _allRange,
-                            min: 1,
-                            max: 50,
-                            divisions: 49,
-                            labels: RangeLabels(
-                              '${_allRange.start.round()} km',
-                              '${_allRange.end.round()} km',
-                            ),
-                            onChanged: (v) => setState(() {
-                              _allRange = RangeValues(
-                                v.start.clamp(1.0, 50.0),
-                                v.end.clamp(1.0, 50.0),
-                              );
-                            }),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        '50 km',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                  ),
-                ),
-              ] else ...[
-                const SizedBox.shrink(),
-              ],
-              Expanded(
-                child: Obx(() {
-                  if (_leads.isLoading.value && _leads.leads.isEmpty) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (_leads.error.isNotEmpty && _leads.leads.isEmpty) {
-                    return _ErrorRetry(
-                      message: _leads.error.value,
-                      onRetry: _leads.loadAvailable,
-                    );
-                  }
-                  return TabBarView(
-                    controller: _tab, // same controller as the TabBar
-                    children: [
-                      _nearbyTab(context),
-                      _enquiryTab(context),
-                      _contactedTab(context),
-                    ],
-                  );
-                }),
+                  _connectedList(loading, error),
+                ],
               ),
-            ],
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _leadList(
+    Iterable<TutorLead> leads, {
+    required bool loading,
+    required String error,
+    required Future<void> Function() onRefresh,
+    required Widget range,
+    required Widget empty,
+  }) {
+    if (loading) return const LoadingList();
+    if (error.isNotEmpty) {
+      return MessageView.error(message: error, onRetry: onRefresh);
+    }
+    final items = leads.toList();
+    return Column(
+      children: [
+        range,
+        const Divider(),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: onRefresh,
+            child: items.isEmpty
+                ? empty
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (_, i) {
+                      final e = items[i];
+                      return LeadRow(
+                        id: e.id,
+                        course: e.courseName,
+                        subject: e.subjectName,
+                        board: e.boardName,
+                        price: e.price,
+                        name: e.studentName,
+                        location: e.location,
+                        state: e.state,
+                        mode: e.mode,
+                        maxTutors: _maxTutors(e),
+                        distanceKm: _distanceKm(e),
+                        date: e.createdAt,
+                        status: _isGrabbed(e) ? 'Connected' : null,
+                        onTap: () => _openDetails(e),
+                      );
+                    },
+                  ),
           ),
         ),
-      ),
+      ],
     );
   }
 
-  // -------------------- Tabs --------------------
-
-  Widget _nearbyTab(BuildContext context) {
-    final items = _leads.leads
-        .where((e) => _isOffline(e) && _inRange(e, _nearbyRange))
-        .toList();
-    return RefreshIndicator(
-      onRefresh: _leads.loadAvailable,
-      child: ListView(
-        padding: const EdgeInsets.only(top: 0),
-        children: [
-          if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(
-                  child: Text(
-                      'No Offline Enquiries in This Range Yet. Try a wider range.')),
-            ), 
-          ...items.map(
-            (e) => GestureDetector(
-              onTap: () => _openDetails(e),
-              child: _LeadCard(
-                lead: e,
-                isContacted: _isGrabbed(e),
-                distanceKm: _distanceKm(e),
-                onReadMore: () => _openDetails(e),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+  static int _maxTutors(TutorLead lead) {
+    final n = int.tryParse(lead.leadCount.trim()) ?? 0;
+    return n > 0 ? n : 1;
   }
 
-  Widget _enquiryTab(BuildContext context) {
-    final items =
-        _leads.leads.where((e) => _inRange(e, _allRange)).toList();
-    return RefreshIndicator(
-      onRefresh: _leads.refreshAll,
-      child: items.isEmpty
-          ? const Center(child: Text('No Enquiries in This Range Yet'))
-          : ListView.builder(
-              itemCount: items.length,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemBuilder: (_, i) {
-                final e = items[i];
-                final grabbed = _isGrabbed(e);
-                return GestureDetector(
-                  onTap: () => _openDetails(e),
-                  child: _LeadCard(
-                    lead: e,
-                    isContacted: grabbed,
-                    distanceKm: _distanceKm(e),
-                    onReadMore: () => _openDetails(e),
-                  ),
-                );
-              },
-            ),
-    );
-  }
-
-  /// CONTACTED = grabbed leads from server
-  Widget _contactedTab(BuildContext context) {
+  /// Leads this tutor has already paid for.
+  Widget _connectedList(bool loading, String error) {
     final items = _leads.grabbedLeads;
+    if (items.isEmpty && loading) return const LoadingList();
+    if (items.isEmpty && error.isNotEmpty) {
+      return MessageView.error(message: error, onRetry: _leads.loadGrabbed);
+    }
     return RefreshIndicator(
       onRefresh: _leads.loadGrabbed,
       child: items.isEmpty
-          ? const Center(child: Text('No Contacted (Grabbed) Leads Yet'))
-          : ListView.builder(
+          ? const MessageView(
+              icon: Icons.handshake_outlined,
+              title: 'No connections yet',
+              message:
+                  'Enquiries you connect with are kept here with their phone number.',
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
               itemCount: items.length,
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              separatorBuilder: (_, __) => const Divider(),
               itemBuilder: (_, i) {
                 final e = items[i];
-                return GestureDetector(
+                return LeadRow(
+                  id: e.leadId,
+                  course: e.courseName,
+                  subject: e.subjectName,
+                  board: e.boardName,
+                  price: e.price,
+                  name: e.studentName,
+                  location: e.location,
+                  state: e.state,
+                  mode: e.mode,
+                  status: 'Connected',
                   onTap: () => _openGrabDetails(e),
-                  child: _GrabbedLeadCard(
-                    lead: e,
-                    isContacted: true,
-                    onContactToggle: null,
-                    onReadMore: () => _openGrabDetails(e),
-                  ),
                 );
               },
             ),
@@ -400,432 +268,42 @@ class _DashboardHomeTabState extends State<DashboardHomeTab>
   }
 }
 
-// -------------------- helper widgets --------------------
+/// Distance slider above a list of enquiries.
+class _DistanceFilter extends StatelessWidget {
+  const _DistanceFilter(
+      {required this.range, required this.max, required this.onChanged});
 
-class _ErrorRetry extends StatelessWidget {
-  const _ErrorRetry({required this.message, required this.onRetry});
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 40),
-            const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 44,
-              child: ElevatedButton(
-                onPressed: onRetry,
-                child: const Text('Retry'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LeadCard extends StatelessWidget {
-  const _LeadCard({
-    required this.lead,
-    required this.isContacted,
-    required this.onReadMore,
-    this.distanceKm,
-  });
-
-  final TutorLead lead;
-  final bool isContacted;
-  final VoidCallback onReadMore;
-  final double? distanceKm;
+  final RangeValues range;
+  final double max;
+  final ValueChanged<RangeValues> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-          border: Border.all(width: 1, color: AppColors.primaryColor),
-          borderRadius: BorderRadius.all(Radius.circular(8))),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Lead No: ',
-                      style: const TextStyle(
-                        color: AppColors.textColor,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      "${lead.id}",
-                      style: TextStyle(color: Colors.red),
-                    ),
-                  ],
-                ),
- Flexible(child: Text(
-                    lead.createdAt != null ? _fmtDate(lead.createdAt!) : '',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.grey),
-),),
-              ],
-            ),
-            const SizedBox(height: 6),
-            _kv(Icons.person, 'Name', lead.studentName),
-            const SizedBox(height: 6),
-            if (lead.boardName.trim().isNotEmpty && lead.boardName.trim() != 'null') ...[
-              _kv(Icons.school, 'Board', lead.boardName.trim()),
-              const SizedBox(height: 4),
+    final text = Theme.of(context).textTheme;
+    final from = '${range.start.round()} km', to = '${range.end.round()} km';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+      child: Row(
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Distance', style: text.bodySmall!.copyWith(fontSize: 12)),
+              Text('${range.start.round()}–$to', style: text.titleSmall),
             ],
-            _kv(Icons.school, 'Class', lead.courseName),
-            const SizedBox(height: 4),
-            _kv(Icons.book, 'Subject', lead.subjectName),
-            const SizedBox(height: 4),
-            _kv(
-                Icons.location_on,
-                'Location',
-                "${_cleanLocation(lead.location, lead.state)}"
-                    "${distanceKm != null ? ' (${distanceKm!.toStringAsFixed(1)} km away)' : ''}"),
-            const SizedBox(height: 6),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Row 1: Mode + max tutors (lead_count)
-                LeadMetaRow(
-                  icon: Icons.switch_video, // pick any icon you prefer
-                  label: 'Mode',
-                  value: lead.mode,
-                  iconColor: AppColors.accentColor,
-                  trailing: leadCountPill('Max ${_resolveLeadCount(lead)}'),
-                ),
-                const SizedBox(height: 6),
-
-                // Row 2: Fee + "(Read more)" + right-aligned status
-                LeadMetaRow(
-                  icon: Icons.attach_money,
-                  label: 'Fee',
-                  value: "₹${lead.price}/Hr",
-                  iconColor: AppColors.accentColor,
-                  inlineLinkText: '(Read more)',
-                  onInlineLinkTap: onReadMore,
-                  trailing: isContacted
-                      ? const Text(
-                          'Contacted',
-                          style: TextStyle(
-                            color: Colors.green,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        )
-                      : null,
-                ),
-              ],
+          ),
+          Expanded(
+            child: RangeSlider(
+              values: range,
+              min: 1,
+              max: max,
+              divisions: max.toInt() - 1,
+              labels: RangeLabels(from, to),
+              onChanged: onChanged,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
-
-  static String _cleanLocation(String location, [String? state]) {
-    final parts = <String>[];
-    if (location.trim().isNotEmpty) {
-      for (final seg in location.split(',')) {
-        final s = seg.trim();
-        if (s.isNotEmpty && !parts.any((p) => p.toLowerCase() == s.toLowerCase())) {
-          parts.add(s);
-        }
-      }
-    }
-    if (state != null && state.trim().isNotEmpty) {
-      for (final seg in state.split(',')) {
-        final s = seg.trim();
-        if (s.isNotEmpty && !parts.any((p) => p.toLowerCase() == s.toLowerCase())) {
-          parts.add(s);
-        }
-      }
-    }
-    final result = parts.join(', ').replaceAll(RegExp(r'[\s,]+$'), '').trim();
-    return result.isEmpty ? '—' : result;
-  }
-
-  static String _resolveLeadCount(TutorLead lead) {
-    final direct = lead.leadCount.trim();
-    final directNum = int.tryParse(direct);
-    if (directNum != null && directNum > 0) {
-      return directNum.toString();
-    }
-    return '1';
-  }
-
-  static Widget _kv(IconData icon, String label, String text) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.accentColor, size: 18),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '$label: ',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700, // bold label
-                    color: AppColors.textColor,
-                  ),
-                ),
-                TextSpan(
-                  text: text,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w400, // normal value
-                    color: AppColors.textColor,
-                  ),
-                ),
-              ],
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-
-  static String _fmtDate(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
-    ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
-  }
-}
-
-class _GrabbedLeadCard extends StatelessWidget {
-  const _GrabbedLeadCard({
-    required this.lead,
-    required this.isContacted,
-    required this.onContactToggle,
-    required this.onReadMore,
-  });
-
-  final GrabLead lead;
-  final bool isContacted;
-  final VoidCallback? onContactToggle; // null => disabled
-  final VoidCallback onReadMore;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // header row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    lead.studentName.isEmpty
-                        ? 'Lead #${lead.leadId}'
-                        : lead.studentName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.accentColor,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-
-            _kv(Icons.school, 'Class', lead.courseName),
-            const SizedBox(height: 4),
-            _kv(Icons.book, 'Subject', lead.subjectName),
-            const SizedBox(height: 4),
-            _kv(Icons.location_on, 'Location', lead.location),
-            const SizedBox(height: 4),
-            _kv(Icons.computer, 'Mode', lead.mode),
-            const SizedBox(height: 6),
-
-            Row(
-              children: [
-                const Icon(Icons.attach_money,
-                    size: 18, color: AppColors.accentColor),
-                const SizedBox(width: 4),
-                Text(
-                  '₹${lead.price}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textColor,
-                  ),
-                ),
-                const Spacer(),
-                OutlinedButton.icon(
-                  onPressed: onContactToggle,
-                  icon: Icon(
-                    isContacted ? Icons.check_circle : Icons.circle_outlined,
-                    size: 18,
-                  ),
-                  label: Text(isContacted ? 'Grabbed' : 'Mark Contacted'),
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    side: BorderSide(
-                      color: isContacted ? Colors.green : Colors.blue.shade200,
-                    ),
-                    foregroundColor:
-                        isContacted ? Colors.green : AppColors.primaryColor,
-                    minimumSize: const Size(0, 36),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // ElevatedButton(
-                //   onPressed: onReadMore,
-                //   style: ElevatedButton.styleFrom(
-                //     minimumSize: const Size(0, 36),
-                //     padding: const EdgeInsets.symmetric(horizontal: 12),
-                //   ),
-                //   child: const Text('Read More'),
-                // ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static Widget _kv(IconData icon, String k, String v) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.accentColor, size: 18),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text('$k: $v',
-              style: const TextStyle(color: AppColors.textColor)),
-        ),
-      ],
-    );
-  }
-}
-
-// --- Reusable row ------------------------------------------------------------
-class LeadMetaRow extends StatelessWidget {
-  const LeadMetaRow({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.iconColor = Colors.green,
-    this.trailing,
-    this.inlineLinkText,
-    this.onInlineLinkTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color iconColor;
-
-  /// Right-side widget (e.g., badge pill or status text)
-  final Widget? trailing;
-
-  /// Optional "(Read more)" link shown inline after `value`
-  final String? inlineLinkText;
-  final VoidCallback? onInlineLinkTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const baseColor = AppColors.textColor;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(icon, size: 18, color: iconColor),
-        const SizedBox(width: 6),
-        // Left text block (label bold + value + optional link)
-        Expanded(
-          child: RichText(
-            text: TextSpan(
-              style: const TextStyle(color: baseColor, fontSize: 14),
-              children: [
-                TextSpan(
-                  text: '$label: ',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                TextSpan(
-                  text: value,
-                  style: const TextStyle(fontWeight: FontWeight.w400),
-                ),
-                if (inlineLinkText != null) ...[
-                  const TextSpan(text: ' '),
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.baseline,
-                    baseline: TextBaseline.alphabetic,
-                    child: InkWell(
-                      onTap: onInlineLinkTap,
-                      child: Text(
-                        inlineLinkText!,
-                        style: const TextStyle(
-                          color: Colors.blue,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(width: 8),
-        if (trailing != null) trailing!,
-      ],
-    );
-  }
-}
-
-// --- Right-side pill badge ---------------------------------------------------
-Widget leadCountPill(String text) {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: const Color(0xFF38A3FF),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-          color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12),
-    ),
-  );
 }

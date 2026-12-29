@@ -78,13 +78,14 @@ class _NewUserSheetState extends State<_NewUserSheet> {
             children: [
               const Text(
                 'Welcome to Urban Tutors!',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
                 "+91 ${widget.phone} doesn't have an account yet. "
                 'Enter your name to create your $role account.',
-                style: TextStyle(fontSize: 15, color: Colors.grey.shade700),
+                style: const TextStyle(
+                    fontSize: 15, height: 1.45, color: AppColors.textMuted),
               ),
               const SizedBox(height: 20),
               TextFormField(
@@ -96,26 +97,15 @@ class _NewUserSheetState extends State<_NewUserSheet> {
                 autofillHints: const [AutofillHints.name],
                 onFieldSubmitted: (_) => _submit(),
                 validator: _validateName,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Full name',
-                  prefixIcon: const Icon(Icons.person_outline),
                   counterText: '',
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
                 ),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryColor,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-                child: const Text('Create account',
-                    style: TextStyle(fontSize: 16)),
+                child: const Text('Create account'),
               ),
               TextButton(
                 onPressed: () =>

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/models/pay_course_models.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
@@ -94,38 +95,36 @@ class PayCourseController extends GetxController {
       final successMessage = res.message.isNotEmpty
           ? res.message
           : 'Course purchased successfully';
-      Get.snackbar('Success', successMessage,
-          snackPosition: SnackPosition.BOTTOM);
+      notify('Success', successMessage);
       // The purchase spent coins: refresh the wallet balance shown in headers.
       if (Get.isRegistered<CoinsController>()) {
         Get.find<CoinsController>().fetchMyCoins();
       }
       return PurchaseResult(true, successMessage);
     } on InsufficientBalanceException catch (e) {
-      Get.snackbar('Insufficient balance', e.message,
-          snackPosition: SnackPosition.BOTTOM);
+      notify('Insufficient balance', e.message);
       return PurchaseResult(false, e.message);
     } on SocketException catch (_) {
       const msg =
           'Network error. Please check your internet connection and try again.';
-      Get.snackbar('Network error', msg, snackPosition: SnackPosition.BOTTOM);
+      notify('Network error', msg);
       return PurchaseResult(false, msg);
     } on TimeoutException catch (_) {
       const msg = 'Request timed out. Please try again.';
-      Get.snackbar('Timeout', msg, snackPosition: SnackPosition.BOTTOM);
+      notify('Timeout', msg);
       return PurchaseResult(false, msg);
     } on ApiException catch (e) {
-      Get.snackbar('Error', e.message, snackPosition: SnackPosition.BOTTOM);
+      notify('Error', e.message);
       return PurchaseResult(false, e.message);
     } on FormatException catch (_) {
       const msg = 'Unexpected response from server. Please try again later.';
-      Get.snackbar('Error', msg, snackPosition: SnackPosition.BOTTOM);
+      notify('Error', msg);
       return PurchaseResult(false, msg);
     } catch (e, st) {
       // last-resort fallback
       final msg = e.toString();
       debugPrint('buy() unknown error: $e\n$st');
-      Get.snackbar('Error', msg, snackPosition: SnackPosition.BOTTOM);
+      notify('Error', msg);
       return PurchaseResult(false, msg);
     } finally {
       purchasingCourseId.value = 0;
@@ -136,7 +135,7 @@ class PayCourseController extends GetxController {
   Future<String?> getPreviewUrl(PayCourse course) async {
     final url = _absolute((course.pdf ?? '').trim());
     if (url.isEmpty) {
-      Get.snackbar('Preview', 'No preview available for this course');
+      notify('Preview', 'No preview available for this course');
       return null;
     }
     return url;
@@ -156,7 +155,7 @@ class PayCourseController extends GetxController {
       }
       return _absolute(url);
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      notify('Error', e.toString());
       return null;
     } finally {
       openingCourseId.value = 0;
@@ -173,7 +172,7 @@ class PayCourseController extends GetxController {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
-      Get.snackbar('Error', 'Cannot open: $url');
+      notify('Error', 'Cannot open: $url');
     }
   }
 }

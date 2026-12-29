@@ -18,8 +18,6 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
       ? Get.find<LocationController>()
       : Get.put(LocationController());
 
-  late final CoinsController _c;
-
   // Form state
   final _formKey = GlobalKey<FormState>();
 
@@ -107,11 +105,6 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
 
   String? _placeId;
 
-  bool _locLoading = false;
-
-  // Misc
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
   final List<Worker> _workers = [];
 
   @override
@@ -127,11 +120,6 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
     if (cachedIdType != null && cachedIdType.trim().isNotEmpty) {
       selectedIdType = _normalizeIdType(cachedIdType) ?? 'Aadhar';
     }
-
-    _c = Get.isRegistered<CoinsController>()
-        ? Get.find<CoinsController>()
-        : Get.put(CoinsController());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refreshAll());
 
     // fetch master data and profile
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -329,9 +317,7 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
 
   void _teachingLoadFailed() {
     if (!mounted) return;
-    Get.snackbar(
-        'Error', 'Could not load classes and subjects. Please try again.',
-        snackPosition: SnackPosition.BOTTOM);
+    notify('Error', 'Could not load classes and subjects. Please try again.');
   }
 
   /// Checks the teaching selection before saving. Returns null, after telling
@@ -350,8 +336,7 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
       problem = 'Please select at least one subject.';
     }
     if (problem == null) return catalog;
-    Get.snackbar('Boards, classes and subjects', problem,
-        snackPosition: SnackPosition.BOTTOM);
+    notify('Boards, classes and subjects', problem);
     return null;
   }
 
@@ -460,12 +445,6 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
     final bytes = await File(file.path).readAsBytes();
     final ext = file.path.split('.').last.toLowerCase();
     return "data:image/$ext;base64,${base64Encode(bytes)}";
-  }
-
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
   }
 
   ImageProvider? _avatarProvider() {

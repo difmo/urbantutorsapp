@@ -1,18 +1,10 @@
-// lib/screens/student/chapter_details_screen.dart
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
-import 'package:urbantutorsapp/widgets/role_drawer.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/notes_controller.dart';
-import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
-import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
 import 'package:urbantutorsapp/services/notes_service.dart';
-import 'package:urbantutorsapp/theme/theme_constants.dart';
-import 'package:urbantutorsapp/utils/storage_helper.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
+/// Reading page for one chapter of notes or past papers.
 class ChapterDetailsScreen extends StatefulWidget {
   final int chapterId;
 
@@ -25,330 +17,127 @@ class ChapterDetailsScreen extends StatefulWidget {
 }
 
 class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
-  late final NotesController _controller;
+  final NotesController _notes = Get.isRegistered<NotesController>()
+      ? Get.find<NotesController>()
+      : Get.put(NotesController());
+
+  /// Set once this chapter has been asked for; until then the controller
+  /// still holds the previous one.
+  final _asked = false.obs;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.isRegistered<NotesController>()
-        ? Get.find<NotesController>()
-        : Get.put(NotesController());
-    _load(); // initial fetch
-    _c = Get.isRegistered<CoinsController>()
-        ? Get.find<CoinsController>()
-        : Get.put(CoinsController());
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _c.refreshAll();
-    });
-
-    _p = Get.isRegistered<ProfileUpdateController>()
-        ? Get.find<ProfileUpdateController>()
-        : Get.put(ProfileUpdateController());
-    _p.fetchProfileForStudent();
-
-    _loadUserMeta(); // ✅ proper async load of lead status & user info
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  Future<void> _load() =>
-      _controller.fetchChapterDetails(
-          chapterId: widget.chapterId, type: widget.type);
-
-  final _titleCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
-  // Text controllers
-  // GetX controllers
-  late final CoinsController _c;
-  late final ProfileUpdateController _p;
-
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
-  // --- lead/user meta ---
-  String? leadStatus; // "1" → active/requested, anything else → no request yet
-  String? userName;
-  String? userPhone;
-  bool get hasActiveLead => leadStatus == "1";
-
-  Future<void> _loadUserMeta() async {
-    try {
-      final s = await StorageService.getUserLeadStatus(); // returns "0"/"1"?
-      final n = await StorageService.getUserName();
-      final p = await StorageService.getUserPhoneNumber();
-      if (!mounted) return;
-      setState(() {
-        leadStatus = s ?? "0";
-        userName = n ?? "";
-        userPhone = p ?? "";
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        leadStatus = "0";
-        userName = "";
-        userPhone = "";
-      });
-    }
-  }
-
-  // Safe number formatter
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
-  }
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _descCtrl.dispose();
-    super.dispose();
+  Future<void> _load() {
+    final request = _notes.fetchChapterDetails(
+        chapterId: widget.chapterId, type: widget.type);
+    _asked.value = true;
+    return request;
   }
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppColors.primaryColor;
-    final accent = AppColors.accentColor;
-
+    final text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: Colors.white,
-      key: _scaffoldKey,
-      extendBodyBehindAppBar: true,
-      endDrawer: const RoleDrawer(),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        toolbarHeight: 76,
-        titleSpacing: 0,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light,
-          statusBarBrightness: Brightness.dark,
-        ),
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [primary, accent],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        title: Obx(() {
-          final loadingCoins = _c.loadingCoins.value || _c.loadingMyCoins.value;
-          final wallet = _c.myCoins.value;
-          final balanceNum = _toNum(wallet?.available);
-          final balanceText = balanceNum.toStringAsFixed(0);
-
-          final prof = _p.studentprofileData.value;
-          final name = prof?.studentName?.trim() ?? '';
-          final displayName =
-              name.isEmpty ? 'Student' : name.split(RegExp(r'\s+')).first;
-
-          if (loadingCoins && wallet == null && prof == null) {
-            return const SizedBox(
-              height: 24,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
-            );
+      appBar: PageBar(widget.type == 'pyq' ? 'Past papers' : 'Notes'),
+      body: PageWidth(
+        child: Obx(() {
+          if (!_asked.value || _notes.loadingChapterDetails.value) {
+            return const LoadingList(rows: 4);
           }
-          return _Header(
-            primary: primary,
-            accent: accent,
-            initial: (displayName.isEmpty ? 'S' : displayName[0].toUpperCase()),
-            greeting: "Chapter Details",
-            name: displayName,
-            balance: balanceText,
-            onCoinTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const TutorCoinsScreen()),
-              );
-            },
+          if (_notes.error.value.isNotEmpty) {
+            return MessageView.error(
+                message: _notes.error.value, onRetry: _load);
+          }
+          final d = _notes.chapterDetails.value;
+          final items = d.items ?? [];
+          return RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
+              children: [
+                Text(Fmt.join([d.boardName, d.className, d.subjectName]),
+                    style: text.bodySmall),
+                const SizedBox(height: 4),
+                Text((d.chapterName ?? '').isEmpty ? 'Chapter' : d.chapterName!,
+                    style: text.headlineSmall),
+                if (items.isEmpty)
+                  const MessageView(
+                    icon: Icons.hourglass_empty,
+                    title: 'Nothing here yet',
+                    message: 'This chapter has no content so far.',
+                  ),
+                for (final it in items) ...[
+                  const SizedBox(height: 28),
+                  if (it.heading.isNotEmpty) ...[
+                    Text(it.heading, style: text.titleLarge),
+                    const SizedBox(height: 8),
+                  ],
+                  if (NotesService.buildImageUrl(it.image).isNotEmpty) ...[
+                    _Figure(NotesService.buildImageUrl(it.image)),
+                    const SizedBox(height: 12),
+                  ],
+                  if (it.content.isNotEmpty)
+                    SelectableText(it.content,
+                        style: text.bodyLarge!.copyWith(height: 1.6)),
+                ],
+              ],
+            ),
           );
         }),
-        actions: [
-          Builder(
-            builder: (ctx) => IconButton(
-              icon: const Icon(
-                Icons.menu,
-                color: Colors.white,
-                size: 45,
-              ),
-              onPressed: () => Scaffold.maybeOf(ctx)?.openEndDrawer(),
-            ),
-          ),
-        ],
       ),
-      body: Obx(() {
-        final d = _controller.chapterDetails.value;
-
-        return RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            // padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              // Header card
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                  boxShadow: const [],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${d.boardName ?? ""} • ${d.className ?? ""}',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Text('${d.subjectName ?? ""} → ${d.chapterName ?? ""}',
-                        style: const TextStyle(color: Color(0xFF4B5563))),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              if (d.items == null || d.items!.isEmpty)
-                const Text('No content available for this chapter.',
-                    style: TextStyle(color: Color(0xFF6B7280))),
-
-              if (d.items != null && d.items!.isNotEmpty)
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: d.items!.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) {
-                    final it = d.items![i];
-                    final imgUrl = NotesService.buildImageUrl(it.image);
-                    debugPrint(imgUrl);
-                    return Container(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if ((it.heading).isNotEmpty)
-                            Text(it.heading,
-                                style: const TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w700)),
-                          if ((it.heading).isNotEmpty)
-                            const SizedBox(height: 8),
-                          if (imgUrl.isNotEmpty)
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: AspectRatio(
-                                aspectRatio: 16 / 9,
-                                child: Image.network(
-                                  imgUrl,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    color: const Color(0xFFF1F5F9),
-                                    alignment: Alignment.center,
-                                    child: const Icon(
-                                        Icons.broken_image_outlined,
-                                        color: Colors.grey),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          if (imgUrl.isNotEmpty)
-                            const SizedBox(height: 10),
-                          if (it.content.isNotEmpty)
-                            Text(it.content,
-                                style: const TextStyle(
-                                    height: 1.35, color: Color(0xFF374151))),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-            ],
-          ),
-        );
-      }),
     );
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.primary,
-    required this.accent,
-    required this.onCoinTap,
-    required this.balance,
-    required this.initial,
-    required this.greeting,
-    required this.name,
-  });
-
-  final Color primary;
-  final Color accent;
-  final VoidCallback onCoinTap;
-  final String balance;
-
-  final String initial;
-  final String greeting;
-  final String name;
+/// A picture shown whole; tapping it opens it full screen to zoom.
+class _Figure extends StatelessWidget {
+  const _Figure(this.url);
+  final String url;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                ),
+    return Semantics(
+      button: true,
+      label: 'Picture, tap to zoom',
+      child: GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              backgroundColor: Colors.black,
+              appBar: AppBar(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+                shape: const Border(),
               ),
-            ],
-          ),
-        ),
-        InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onCoinTap,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(22),
-                    border:
-                        Border.all(width: 1, color: AppColors.primaryColor)),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 6),
-                    Text(
-                      balance == "0" ? "Upgrade" : "$balance coins",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
+              body: InteractiveViewer(
+                maxScale: 5,
+                child: Center(child: Image.network(url)),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
-      ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            url,
+            width: double.infinity,
+            fit: BoxFit.fitWidth,
+            errorBuilder: (_, __, ___) => Container(
+              height: 120,
+              color: AppColors.backgroundColor,
+              alignment: Alignment.center,
+              child: const Text('Picture unavailable',
+                  style: TextStyle(color: AppColors.textMuted)),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

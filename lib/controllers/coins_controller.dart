@@ -1,5 +1,6 @@
 // lib/controllers/coins_controller.dart
 import 'dart:convert';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
 
 import 'package:dio/dio.dart';
@@ -57,7 +58,6 @@ class CoinsController extends GetxController {
     if (!ctx.mounted) return;
     ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(msg)));
   }
-
 
   /// Start Razorpay checkout
   Future<void> startRazorpayCheckout(
@@ -174,25 +174,23 @@ class CoinsController extends GetxController {
     }
     if (ok) {
       debugPrint("Payment successful and verified $ok");
-      Get.snackbar('Payment', 'Payment successful 🎉');
+      notify('Payment', 'Payment successful');
       // Refresh wallet/txns if you expose these:
       await refreshAll(); // make sure this only updates Rx after first frame
     } else {
       debugPrint("Payment successful and verifiedd $ok");
-      Get.snackbar('Payment', 'Verification failed',
-          backgroundColor: Colors.red.shade100);
+      notify('Payment', 'Verification failed');
     }
   }
 
   void _onPaymentError(PaymentFailureResponse r) {
     debugPrint("Payment failed: ${r.code}: ${r.message ?? ''}");
-    Get.snackbar('Payment failed', '${r.code}: ${r.message ?? ''}',
-        backgroundColor: Colors.red.shade100);
+    notify('Payment failed', '${r.code}: ${r.message ?? ''}');
   }
 
   void _onExternalWallet(ExternalWalletResponse r) {
     debugPrint("External wallet: ${r.walletName ?? ''}");
-    Get.snackbar('External wallet', r.walletName ?? '');
+    notify('External wallet', r.walletName ?? '');
   }
 
   Future<void> fetchCoins() async {

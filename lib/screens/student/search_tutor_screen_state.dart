@@ -4,10 +4,6 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
   final _formKey = GlobalKey<FormState>();
 
   // Text controllers
-  final nameCtrl = TextEditingController();
-
-  final mobileCtrl = TextEditingController();
-
   final localityCtrl = TextEditingController();
 
   final _zipcodeCtrl = TextEditingController();
@@ -38,13 +34,7 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
 
   final LocationController _loc = Get.find<LocationController>();
 
-  late final CoinsController _c;
-
-  late final ProfileUpdateController _p;
-
   static const _modes = <String>['Online', 'Offline', 'Any'];
-
-  static const Color blue = Color(0xFF4A90E2);
 
   final LeadCreateController _leadCreate =
       Get.isRegistered<LeadCreateController>()
@@ -85,151 +75,51 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
     }
   }
 
-  // Safe number formatter
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
-  }
-
   @override
   void initState() {
     super.initState();
 
-    _c = Get.isRegistered<CoinsController>()
-        ? Get.find<CoinsController>()
-        : Get.put(CoinsController());
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _c.refreshAll();
-    });
-
-    _p = Get.isRegistered<ProfileUpdateController>()
-        ? Get.find<ProfileUpdateController>()
-        : Get.put(ProfileUpdateController());
-    _p.fetchProfileForStudent();
-
     _loadUserMeta();
-    _getCurrentLocation();
+    _getCurrentLocation(quiet: true);
   }
 
   // -------------------- Location Logic --------------------
-  Future<void> _getCurrentLocation() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        Get.snackbar('Error', 'Location services are disabled');
-        return;
+  bool _locating = false;
+
+  /// Fills the address from the phone's position. [quiet] is for doing it
+  /// unasked: nothing is announced and nothing already filled in is replaced.
+  Future<void> _getCurrentLocation({bool quiet = false}) async {
+    if (!quiet) setState(() => _locating = true);
+    final place = await findCurrentPlace(quiet: quiet);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (place == null) return;
+      if (!quiet || (_latitude ?? '').isEmpty) {
+        _latitude = place.latitude;
+        _longitude = place.longitude;
       }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          Get.snackbar('Error', 'Location permission denied');
-          return;
-        }
+      if (place.pincode.isNotEmpty &&
+          (!quiet || _zipcodeCtrl.text.trim().isEmpty)) {
+        _zipcodeCtrl.text = place.pincode;
       }
-
-      if (permission == LocationPermission.deniedForever) {
-        Get.snackbar('Error', 'Location permissions are permanently denied');
-        return;
-      }
-
-      Position position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-
-      // Get address from coordinates with resilient HTTP fallback
-      final geo = await GeoHelper.getAddressFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-      final postalCode = geo?.postalCode;
-
-      if (mounted) {
-        setState(() {
-          _latitude = position.latitude.toString();
-          _longitude = position.longitude.toString();
-          if (postalCode != null && postalCode.isNotEmpty) {
-            _zipcodeCtrl.text = postalCode;
-          }
-        });
-        Get.snackbar('Success', 'Location retrieved successfully',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green.shade100);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      Get.snackbar('Error', 'Failed to get location: $e');
-    }
+    });
   }
 
   @override
   void dispose() {
-    nameCtrl.dispose();
-    mobileCtrl.dispose();
     localityCtrl.dispose();
     _zipcodeCtrl.dispose();
     super.dispose();
   }
 
-  bool _isGeneric(String? s) {
-    if (s == null) return true;
-    final t = s.trim().toLowerCase();
-    return t.isEmpty ||
-        t == 'user' ||
-        t == 'student' ||
-        t == 'urban user' ||
-        t == 'tutor';
-  }
-
-  String _resolveName(String? serverName) {
-    final s = (serverName ?? '').trim();
-    final cached = StorageService.cachedUserName?.trim() ?? '';
-    if (!_isGeneric(s)) return s;
-    if (!_isGeneric(cached)) return cached;
-    return 'Student';
-  }
-
-  String _initial(String? name) {
-    final n = _resolveName(name);
-    return n.characters.first.toUpperCase();
-  }
-
-  String _firstName(String? name) {
-    final n = _resolveName(name);
-    final parts = n.split(RegExp(r'\s+'));
-    return parts.first;
-  }
-
-  ThemeData? _themeData;
-
-  SliderThemeData? _sliderThemeData;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _themeData = Theme.of(context);
-    _sliderThemeData = SliderTheme.of(context);
-  }
-
-  void _toast(String msg, {bool isError = false}) {
-    Get.snackbar(
-      isError ? 'Notice' : 'Success',
-      msg,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: isError ? Colors.redAccent : Colors.green.shade600,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(12),
-      duration: const Duration(seconds: 3),
-    );
-  }
+  void _toast(String msg, {bool isError = false}) =>
+      notify(isError ? 'Error' : 'Success', msg);
 
   Future<void> _onGetOtp() async {
     if (!mounted) return;
     FocusScope.of(context).unfocus();
+    if (!_formKey.currentState!.validate()) return;
 
     if (boardId == null) return _toast('Please select a Board', isError: true);
     if (classId == null) return _toast('Please select a Class', isError: true);
@@ -280,7 +170,7 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
     setState(() => _submitting = true);
     try {
       final msg = await _leadCreate.createOrUpdateLead(req);
-      _toast(msg.isNotEmpty ? msg : 'Lead updated successfully');
+      _toast(msg.isNotEmpty ? msg : 'Request sent');
       await StorageService.saveUserLeadStatus("1");
       if (mounted) {
         setState(() {
@@ -296,6 +186,4 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
       if (mounted) setState(() => _submitting = false);
     }
   }
-
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 }

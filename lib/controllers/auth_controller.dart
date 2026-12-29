@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'dart:convert';
 
 import 'package:get/get.dart';
+import 'package:urbantutorsapp/utils/notify.dart';
 import 'package:urbantutorsapp/models/user_new_modal.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
 import 'package:urbantutorsapp/services/auth_service.dart';
@@ -26,21 +27,21 @@ class AuthController extends GetxController {
           await _authService.sendOtp(mobile, name: name, roleId: roleId);
       final body = res.data;
       if (body is Map && body['success'] == true) {
-        final serverOtp = body['data']?['otp_data']?['mobile_otp']?.toString() ??
-            body['data']?['otp_data']?['email_otp']?.toString();
+        final serverOtp =
+            body['data']?['otp_data']?['mobile_otp']?.toString() ??
+                body['data']?['otp_data']?['email_otp']?.toString();
         if (serverOtp != null && serverOtp.isNotEmpty) {
           lastOtp.value = serverOtp;
         }
         return true;
       }
-      Get.snackbar(
-        'Error',
-        (body is Map ? body['message']?.toString() : null) ??
-            'Could not send OTP. Please try again.',
-      );
+      notify(
+          'Error',
+          (body is Map ? body['message']?.toString() : null) ??
+              'Could not send OTP. Please try again.');
       return false;
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      notify('Error', e.toString());
       return false;
     } finally {
       isLoading.value = false;

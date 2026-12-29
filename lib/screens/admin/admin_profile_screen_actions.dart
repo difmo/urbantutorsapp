@@ -1,59 +1,26 @@
 part of 'admin_profile_screen.dart';
 
 abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
-  Future<void> _getCurrentLocation() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        Get.snackbar('Error', 'Location services are disabled');
-        return;
+  bool _locating = false;
+
+  /// Fills the address from the phone's position. [quiet] is for doing it
+  /// unasked: nothing is announced and nothing already filled in is replaced.
+  Future<void> _getCurrentLocation({bool quiet = false}) async {
+    if (!quiet) setState(() => _locating = true);
+    final place = await findCurrentPlace(quiet: quiet);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (place == null) return;
+      if (!quiet || (_latitude ?? '').isEmpty) {
+        _latitude = place.latitude;
+        _longitude = place.longitude;
       }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          Get.snackbar('Error', 'Location permission denied');
-          return;
-        }
+      if (place.pincode.isNotEmpty &&
+          (!quiet || _zipcodeCtrl.text.trim().isEmpty)) {
+        _zipcodeCtrl.text = place.pincode;
       }
-
-      if (permission == LocationPermission.deniedForever) {
-        Get.snackbar('Error', 'Location permissions are permanently denied');
-        return;
-      }
-
-      if (mounted) setState(() => _locLoading = true);
-
-      Position position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-
-      // Get address from coordinates with resilient HTTP fallback
-      final geo = await GeoHelper.getAddressFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-      final postalCode = geo?.postalCode;
-
-      if (mounted) {
-        setState(() {
-          _latitude = position.latitude.toString();
-          _longitude = position.longitude.toString();
-          if (postalCode != null && postalCode.isNotEmpty) {
-            _zipcodeCtrl.text = postalCode;
-          }
-          _locLoading = false;
-        });
-        Get.snackbar('Success', 'Location retrieved successfully',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green.shade100);
-      }
-    } catch (e) {
-      if (mounted) setState(() => _locLoading = false);
-      Get.snackbar('Error', 'Failed to get location: $e');
-    }
+    });
   }
 
   Future<void> _pickImage(ImageSource source, {required bool isAgency}) async {
@@ -94,8 +61,7 @@ abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
   void _showPickerOptions({required bool isAgency}) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
@@ -113,7 +79,8 @@ abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
                 ? (_agencyLogo != null || _agencyLogoUrl != null)
                 : (_profileImage != null || _profileImageUrl != null)))
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading:
+                    const Icon(Icons.delete_outline, color: AppColors.danger),
                 title: const Text("Remove"),
                 onTap: () async {
                   if (isAgency) {
@@ -231,9 +198,7 @@ abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
     if (!_formKey.currentState!.validate()) return;
     // The server rejects profiles without coordinates.
     if ((_latitude ?? '').isEmpty || (_longitude ?? '').isEmpty) {
-      Get.snackbar('Location Needed',
-          'Tap the location button to set your current location, then save.',
-          snackPosition: SnackPosition.BOTTOM);
+      notify('Location needed', 'Tap “Use my current location”, then save.');
       return;
     }
 
@@ -242,10 +207,7 @@ abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
       final uidStr = await StorageService.getUserId();
       final userId = int.tryParse('$uidStr') ?? 0;
       if (userId <= 0) {
-        Get.snackbar('Error', 'No User ID Found',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.redAccent,
-            colorText: Colors.white);
+        notify('Error', 'No User ID Found');
         return;
       }
 
@@ -277,10 +239,7 @@ abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
       }
     } catch (e) {
       debugPrint('Failed $e');
-      Get.snackbar('Error', 'Failed to update profile',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.redAccent,
-          colorText: Colors.white);
+      notify('Error', 'Failed to update profile');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -1,243 +1,175 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:urbantutorsapp/screens/auth/role_intro_screen.dart';
 import 'package:urbantutorsapp/utils/app_log.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:urbantutorsapp/widgets/ui/ui.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
-  void navigateToNext(BuildContext context, String role, int roleId) async {
-    AppLog.i('Selected Role: $role (ID: $roleId)', name: 'AUTH');
-    if (role == "Private Tutor") {
-      Navigator.push<bool>(
-        context,
-        MaterialPageRoute(
-            builder: (_) => RoleIntroScreen(
-                  role: "Private Tutor",
-                  roleId: roleId,
-                )),
-      );
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => RoleIntroScreen(
-                  role: role,
-                  roleId: roleId,
-                )),
-      );
-    }
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  late final _terms = TapGestureRecognizer()
+    ..onTap = () => openWebsite(
+        context, 'https://www.urbantutors.pro/terms-and-conditions');
+  late final _privacy = TapGestureRecognizer()
+    ..onTap = () =>
+        openWebsite(context, 'https://www.urbantutors.pro/privacy-policy');
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
   }
 
-  /// Reusable Role Button
-  Widget _roleButton(BuildContext context, String label, int roleId,
-      FaIconData icon, Color color) {
-    return SizedBox(
-      width: double.infinity,
-      child: GestureDetector(
-        onTap: () => navigateToNext(context, label, roleId),
-        child: Container(
-          width: MediaQuery.of(context).size.width * 0.26,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [color.withValues(alpha: 0.8), color]),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.4),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FaIcon(icon, size: 28, color: Colors.white),
-              const SizedBox(height: 8),
-              Text(
-                label.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+  void _choose(String role, int roleId) {
+    AppLog.i('Selected Role: $role (ID: $roleId)', name: 'AUTH');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (_) => RoleIntroScreen(role: role, roleId: roleId)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    const link =
+        TextStyle(color: AppColors.primaryColor, fontWeight: FontWeight.w600);
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-                child: Column(
-                  children: [
-                    // Logo animation
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: 1),
-                      duration: const Duration(milliseconds: 1000),
-                      builder: (_, op, ch) => Opacity(opacity: op, child: ch),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.3),
-                        ),
-                        child: CircleAvatar(
-                          radius: 40,
-                          backgroundColor: Colors.transparent,
-                          child: ClipOval(
-                            child: Image.asset(
-                              'assets/icons/urban.png',
-                              width: 80,
-                              height: 80,
-                              fit: BoxFit.cover,
-                            ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (_, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  PageWidth(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Image.asset('assets/icons/urban.png',
+                                width: 64,
+                                height: 64,
+                                excludeFromSemantics: true),
                           ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 32),
-                    TweenAnimationBuilder<Offset>(
-                      tween:
-                          Tween(begin: const Offset(0, 0.3), end: Offset.zero),
-                      duration: const Duration(milliseconds: 800),
-                      builder: (_, offset, child) => Transform.translate(
-                          offset: offset * 60, child: child),
-                      child: const Text(
-                        'Welcome to Urban Tutors.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Are you a',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.red,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    //Buttons
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _roleButton(
-                          context,
-                          'Student / Parent',
-                          3,
-                          FontAwesomeIcons.userGraduate,
-                          Colors.deepPurpleAccent,
-                        ),
-                        const SizedBox(height: 16),
-                        _roleButton(
-                          context,
-                          'Private Tutor',
-                          2,
-                          FontAwesomeIcons.userTie,
-                          Colors.green,
-                        ),
-                        const SizedBox(height: 16),
-                        _roleButton(
-                          context,
-                          'Tutors Bureau',
-                          5,
-                          FontAwesomeIcons.userShield,
-                          const Color.fromARGB(255, 30, 13, 188),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 48),
-                    GestureDetector(
-                      onTap: () async {
-                        const url =
-                            'https://www.urbantutors.pro/terms-and-conditions';
-                        if (await canLaunchUrl(Uri.parse(url))) {
-                          await launchUrl(
-                            Uri.parse(url),
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                      },
-                      child: RichText(
-                        textAlign: TextAlign.center,
-                        text: TextSpan(
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.black,
+                          const SizedBox(height: 28),
+                          Text('Welcome to Urban Tutors',
+                              style:
+                                  text.headlineMedium!.copyWith(fontSize: 30)),
+                          const SizedBox(height: 8),
+                          Text('How will you use the app?',
+                              style: text.bodyLarge!
+                                  .copyWith(color: AppColors.textMuted)),
+                          const SizedBox(height: 28),
+                          _RoleRow(
+                            icon: Icons.school_outlined,
+                            title: 'Student or parent',
+                            subtitle: 'Find a private tutor, notes and courses',
+                            onTap: () => _choose('Student / Parent', 3),
                           ),
-                          children: [
-                            const TextSpan(
-                                text: 'By continuing, you agree to our '),
-                            TextSpan(
-                              text: 'Terms',
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 9, 23, 181),
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: TapGestureRecognizer()
-                                ..onTap = () async {
-                                  const url =
-                                      'https://www.urbantutors.pro/terms-and-conditions';
-                                  if (await canLaunchUrl(Uri.parse(url))) {
-                                    await launchUrl(
-                                      Uri.parse(url),
-                                      mode: LaunchMode.externalApplication,
-                                    );
-                                  }
-                                },
-                            ),
-                            const TextSpan(text: ' & '),
-                            TextSpan(
+                          const SizedBox(height: 12),
+                          _RoleRow(
+                            icon: Icons.person_outline,
+                            title: 'Private tutor',
+                            subtitle: 'Find students who need your subjects',
+                            onTap: () => _choose('Private Tutor', 2),
+                          ),
+                          const SizedBox(height: 12),
+                          _RoleRow(
+                            icon: Icons.apartment_outlined,
+                            title: 'Tutors bureau',
+                            subtitle: 'Post enquiries and work with tutors',
+                            onTap: () => _choose('Tutors Bureau', 5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'By continuing, you agree to our ',
+                        children: [
+                          TextSpan(
+                              text: 'Terms', style: link, recognizer: _terms),
+                          const TextSpan(text: ' and '),
+                          TextSpan(
                               text: 'Privacy Policy',
-                              style: const TextStyle(
-                                color: Color(0xFF1E88E5),
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: TapGestureRecognizer()
-                                ..onTap = () async {
-                                  const url =
-                                      'https://www.urbantutors.pro/privacy-policy';
-                                  if (await canLaunchUrl(Uri.parse(url))) {
-                                    await launchUrl(
-                                      Uri.parse(url),
-                                      mode: LaunchMode.externalApplication,
-                                    );
-                                  }
-                                },
-                            ),
-                            const TextSpan(text: '.'),
-                          ],
-                        ),
+                              style: link,
+                              recognizer: _privacy),
+                          const TextSpan(text: '.'),
+                        ],
                       ),
+                      textAlign: TextAlign.center,
+                      style: text.bodySmall,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleRow extends StatelessWidget {
+  const _RoleRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: const BorderSide(color: AppColors.fieldBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 12, 18),
+          child: Row(
+            children: [
+              Icon(icon, size: 28, color: AppColors.primaryColor),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: text.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: text.bodySmall),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.textFaint),
+            ],
+          ),
+        ),
       ),
     );
   }

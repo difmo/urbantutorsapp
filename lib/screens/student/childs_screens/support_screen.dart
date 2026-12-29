@@ -5,7 +5,6 @@ class SupportScreen extends StatelessWidget {
   const SupportScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const SafeArea(
-        child: Scaffold(body: SupportBody(faqs: SupportBody.student)),
-      );
+  Widget build(BuildContext context) => const Scaffold(
+      body: SafeArea(child: SupportBody(faqs: SupportBody.student)));
 }

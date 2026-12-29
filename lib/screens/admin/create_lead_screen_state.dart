@@ -1,26 +1,11 @@
 part of 'create_lead_screen.dart';
 
 abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
-  late final CoinsController _c;
-
-  late final ProfileUpdateController _p;
-
   bool get _isEditing => widget.lead != null && (widget.edit ?? false);
 
   bool get _isRepost => widget.lead != null && (widget.repost ?? false);
 
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
   final _zipcodeCtrl = TextEditingController();
-
-  // --- lead/user meta ---
-  String? leadStatus;
-
-  String? userName;
-
-  String? userPhone;
-
-  bool get hasActiveLead => leadStatus == "1";
 
   String? _latitude;
 
@@ -28,58 +13,17 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
 
   String? _placeId;
 
-  Future<void> _loadUserMeta() async {
-    try {
-      final s = await StorageService.getUserLeadStatus(); // returns "0"/"1"?
-      final n = await StorageService.getUserName();
-      final p = await StorageService.getUserPhoneNumber();
-      if (!mounted) return;
-      setState(() {
-        leadStatus = s ?? "0";
-        userName = n ?? "";
-        userPhone = p ?? "";
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        leadStatus = "0";
-        userName = "";
-        userPhone = "";
-      });
-    }
-  }
-
-  // Safe number formatter
-  num _toNum(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v;
-    return num.tryParse(v.toString()) ?? 0;
-  }
-
   @override
   void initState() {
     super.initState();
-    _c = Get.isRegistered<CoinsController>()
-        ? Get.find<CoinsController>()
-        : Get.put(CoinsController());
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _c.refreshAll();
-    });
-
-    _p = Get.isRegistered<ProfileUpdateController>()
-        ? Get.find<ProfileUpdateController>()
-        : Get.put(ProfileUpdateController());
-    _p.fetchProfileForAdmin();
-
-    _loadUserMeta();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (_md.masterData.value == null) {
         await _md.fetchMasterData();
       }
       await _hydrateFromLeadIfEditing();
     });
-    _getCurrentLocation();
+    _getCurrentLocation(quiet: true);
   }
 
   final _formKey = GlobalKey<FormState>();
@@ -108,8 +52,6 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
   final phoneCtrl = TextEditingController();
 
   final localityCtrl = TextEditingController();
-
-  final timingCtrl = TextEditingController();
 
   final feeCtrl = TextEditingController();
 
@@ -146,7 +88,6 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
     nameCtrl.dispose();
     phoneCtrl.dispose();
     localityCtrl.dispose();
-    timingCtrl.dispose();
     feeCtrl.dispose();
     coinsCtrl.dispose();
     remarksCtrl.dispose();
@@ -155,58 +96,26 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
   }
 
   // -------------------- Location Logic --------------------
-  Future<void> _getCurrentLocation() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        // Get.snackbar('Error', 'Location services are disabled');
-        return;
+  bool _locating = false;
+
+  /// Fills the address from the phone's position. [quiet] is for doing it
+  /// unasked: nothing is announced and nothing already filled in is replaced.
+  Future<void> _getCurrentLocation({bool quiet = false}) async {
+    if (!quiet) setState(() => _locating = true);
+    final place = await findCurrentPlace(quiet: quiet);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (place == null) return;
+      if (!quiet || (_latitude ?? '').isEmpty) {
+        _latitude = place.latitude;
+        _longitude = place.longitude;
       }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          // Get.snackbar('Error', 'Location permission denied');
-          return;
-        }
+      if (place.pincode.isNotEmpty &&
+          (!quiet || _zipcodeCtrl.text.trim().isEmpty)) {
+        _zipcodeCtrl.text = place.pincode;
       }
-
-      if (permission == LocationPermission.deniedForever) {
-        // Get.snackbar('Error', 'Location permissions are permanently denied');
-        return;
-      }
-
-      if (mounted) setState(() {});
-
-      Position position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-
-      // Get address from coordinates with resilient HTTP fallback
-      final geo = await GeoHelper.getAddressFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-      final postalCode = geo?.postalCode;
-
-      if (mounted) {
-        setState(() {
-          _latitude = position.latitude.toString();
-          _longitude = position.longitude.toString();
-          if (postalCode != null && postalCode.isNotEmpty) {
-            _zipcodeCtrl.text = postalCode;
-          }
-        });
-        // Get.snackbar('Success', 'Location retrieved successfully',
-        //     snackPosition: SnackPosition.BOTTOM,
-        //     backgroundColor: Colors.green.shade100);
-      }
-    } catch (e) {
-      if (mounted) setState(() {});
-      // Get.snackbar('Error', 'Failed to get location: $e');
-    }
+    });
   }
 
   Future<void> _hydrateFromLeadIfEditing() async {
@@ -281,17 +190,8 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
     setState(() {}); // final refresh after async loads
   }
 
-  void _toast(String msg, {bool isError = false}) {
-    Get.snackbar(
-      isError ? 'Notice' : 'Success',
-      msg,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: isError ? Colors.redAccent : Colors.green.shade600,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(12),
-      duration: const Duration(seconds: 3),
-    );
-  }
+  void _toast(String msg, {bool isError = false}) =>
+      notify(isError ? 'Error' : 'Success', msg);
 
   Future<void> _submitForm() async {
     FocusScope.of(context).unfocus();

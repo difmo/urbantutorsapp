@@ -257,7 +257,7 @@ void main() {
       }
       // No board names in this mock, so the class alone is shown.
       expect(find.text('Maths (10th)'), findsNWidgets(2));
-      final save = find.text('Save Changes');
+      final save = find.text('Save changes');
       await tester.ensureVisible(save);
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(save);

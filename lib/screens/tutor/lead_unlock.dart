@@ -48,12 +48,14 @@ String _resolveLeadNumber(TutorLead lead, [GrabLead? grabbed]) {
 
 Future<void> _makeCall(String phone, BuildContext context) async {
   final clean = phone.replaceAll(RegExp(r'[^\d+]'), '').trim();
-  debugPrint("📞 [DIALER] Calling lead contact number: $clean (original: $phone)");
+  debugPrint(
+      "📞 [DIALER] Calling lead contact number: $clean (original: $phone)");
 
   if (clean.isEmpty) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Contact number is not available for this lead.')),
+        const SnackBar(
+            content: Text('Contact number is not available for this lead.')),
       );
     }
     return;
@@ -83,7 +85,8 @@ Future<void> _makeCall(String phone, BuildContext context) async {
 
 /// Directly unlocks the lead (if needed) and triggers a phone call to the contact number.
 Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
-  debugPrint("🚀 [UNLOCK] Button clicked for Lead #${lead.id} (${lead.studentName})");
+  debugPrint(
+      "🚀 [UNLOCK] Button clicked for Lead #${lead.id} (${lead.studentName})");
 
   final leads = Get.isRegistered<TutorLeadsController>()
       ? Get.find<TutorLeadsController>()
@@ -100,6 +103,7 @@ Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
   // 1. Get the exact contact number that was added in the lead!
   final existing = leads.grabbedFor(lead.id);
   String phone = _resolveLeadNumber(lead, existing);
+  String? failure; // why the server refused, e.g. not enough coins
   debugPrint("🚀 [UNLOCK] Resolved lead contact number: '$phone'");
 
   // 2. If phone is not yet present, await grabLead from backend to fetch unmasked number
@@ -137,6 +141,7 @@ Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
       }
     } catch (e) {
       debugPrint("🚀 [UNLOCK] grabLead error: $e");
+      failure = e.toString();
     }
   } else {
     // If phone is already available, fire grabLead in background to track without delaying the call
@@ -181,8 +186,8 @@ Future<void> unlockLeadContact(BuildContext context, TutorLead lead) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Contact number is not available for Lead #${lead.id}.'),
-          backgroundColor: Colors.red,
+          content: Text(failure ??
+              'Contact number is not available for lead #${lead.id}.'),
         ),
       );
     }

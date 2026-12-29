@@ -176,7 +176,7 @@ abstract class _TutorProfileFormScreenBase
   @override
   void initState() {
     super.initState();
-    _getCurrentLocation();
+    _getCurrentLocation(quiet: true);
     // initial fetches
     _p.fetchProfileForTutor();
     _master.fetchMasterData();
@@ -375,9 +375,7 @@ abstract class _TutorProfileFormScreenBase
 
   void _teachingLoadFailed() {
     if (!mounted) return;
-    Get.snackbar(
-        'Error', 'Could not load classes and subjects. Please try again.',
-        snackPosition: SnackPosition.BOTTOM);
+    notify('Error', 'Could not load classes and subjects. Please try again.');
   }
 
   /// Checks the teaching selection before saving. Returns null, after telling
@@ -396,8 +394,7 @@ abstract class _TutorProfileFormScreenBase
       problem = 'Please select at least one subject.';
     }
     if (problem == null) return catalog;
-    Get.snackbar('Boards, classes and subjects', problem,
-        snackPosition: SnackPosition.BOTTOM);
+    notify('Boards, classes and subjects', problem);
     return null;
   }
 
@@ -478,12 +475,6 @@ abstract class _TutorProfileFormScreenBase
   }
 
   // Capitalize helpers
-  String _capitalizeEach(String text) {
-    return text.split(' ').map((word) {
-      if (word.isEmpty) return '';
-      return word[0].toUpperCase() + word.substring(1);
-    }).join(' ');
-  }
 
   @override
   void dispose() {
@@ -511,60 +502,25 @@ abstract class _TutorProfileFormScreenBase
     return int.tryParse(v);
   }
 
-  // Get current location
-  Future<void> _getCurrentLocation() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        Get.snackbar('Error', 'Location services are disabled');
-        return;
+  bool _locating = false;
+
+  /// Fills the address from the phone's position. [quiet] is for doing it
+  /// unasked: nothing is announced and nothing already filled in is replaced.
+  Future<void> _getCurrentLocation({bool quiet = false}) async {
+    if (!quiet) setState(() => _locating = true);
+    final place = await findCurrentPlace(quiet: quiet);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (place == null) return;
+      if (!quiet || (_latitude ?? '').isEmpty) {
+        _latitude = place.latitude;
+        _longitude = place.longitude;
       }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          Get.snackbar('Error', 'Location permission denied');
-          return;
-        }
+      if (place.pincode.isNotEmpty &&
+          (!quiet || pinCodeController.text.trim().isEmpty)) {
+        pinCodeController.text = place.pincode;
       }
-
-      if (permission == LocationPermission.deniedForever) {
-        Get.snackbar('Error', 'Location permissions are permanently denied');
-        return;
-      }
-
-      // Show loading indicator
-      if (mounted) setState(() => _overlayLoading = true);
-
-      Position position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-
-      // Get address from coordinates with resilient HTTP fallback
-      final geo = await GeoHelper.getAddressFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-      final postalCode = geo?.postalCode;
-
-      if (mounted) {
-        setState(() {
-          _latitude = position.latitude.toString();
-          _longitude = position.longitude.toString();
-          if (postalCode != null && postalCode.isNotEmpty) {
-            pinCodeController.text = postalCode;
-          }
-          _overlayLoading = false;
-        });
-        Get.snackbar('Success', 'Location retrieved successfully',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green.shade100);
-      }
-    } catch (e) {
-      if (mounted) setState(() => _overlayLoading = false);
-      Get.snackbar('Error', 'Failed to get location: $e');
-    }
+    });
   }
 }
