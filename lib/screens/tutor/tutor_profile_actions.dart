@@ -227,6 +227,9 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
         selectedSubjects: subjectIds,
         boardNames: _knownBoardNames,
       );
+      final rowBoardIds = rowIds(teachingDetailsPayload, 'board_id');
+      final rowClassIds = rowIds(teachingDetailsPayload, 'class_id');
+      final rowSubjectIds = rowIds(teachingDetailsPayload, 'subject_id');
 
       final experienceYears = int.tryParse(_expCtrl.text.trim()) ?? 0;
       final newName = _nameCtrl.text.trim();
@@ -287,10 +290,10 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
         "latitude": _latitude ?? '',
         "longitude": _longitude ?? '',
         // Boards
-        "board_id": boardIds,
+        "board_id": rowBoardIds,
         "board_ids": boardIdsStr,
-        "boards": boardIds,
-        "boards_id": boardIds,
+        "boards": rowBoardIds,
+        "boards_id": rowBoardIds,
         "boardId": boardIds.isNotEmpty ? boardIds.first : null,
         "board": boardNamesJoined,
         "board_name": boardNamesJoined,
@@ -298,28 +301,28 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
         "board_label": boardNamesJoined,
         "board_names": boardNamesList,
         // Classes / Courses
-        "class_id": classIds,
+        "class_id": rowClassIds,
         "class_ids": classIdsStr,
-        "classes": classIds,
-        "classes_id": classIds,
+        "classes": rowClassIds,
+        "classes_id": rowClassIds,
         "classId": classIds.isNotEmpty ? classIds.first : null,
         "class": classNamesJoined,
         "class_name": classNamesJoined,
         "className": classNamesJoined,
         "class_names": classNamesList,
-        "course_id": classIds,
+        "course_id": rowClassIds,
         "course_ids": classIdsStr,
-        "courses": classIds,
+        "courses": rowClassIds,
         "courseId": classIds.isNotEmpty ? classIds.first : null,
         "course": classNamesJoined,
         "course_name": classNamesJoined,
         "courseName": classNamesJoined,
         "course_names": classNamesList,
         // Subjects
-        "subject_id": subjectIds,
+        "subject_id": rowSubjectIds,
         "subject_ids": subjectIdsStr,
-        "subjects": subjectIds,
-        "subjects_id": subjectIds,
+        "subjects": rowSubjectIds,
+        "subjects_id": rowSubjectIds,
         "subjectId": subjectIds.isNotEmpty ? subjectIds.first : null,
         "subject": subjectNamesJoined,
         "subject_name": subjectNamesJoined,

@@ -387,6 +387,9 @@ abstract class _TutorProfileFormScreenBase
     if (catalog == null) return null;
     String? problem;
     final missing = catalog.boardsWithoutClass(_selClassIds);
+    final noSubject = catalog.classesWithoutSubject(
+        _selClassIds, _selSubjectIds,
+        boardNames: _knownBoardNames);
     if (_selBoardIds.isEmpty) {
       problem = 'Please select at least one board.';
     } else if (missing.isNotEmpty) {
@@ -394,6 +397,9 @@ abstract class _TutorProfileFormScreenBase
       problem = 'Select a class for ${names.join(', ')}, or remove that board.';
     } else if (_selSubjectIds.isEmpty) {
       problem = 'Please select at least one subject.';
+    } else if (noSubject.isNotEmpty) {
+      problem = 'Select a subject for ${noSubject.join(', ')}, '
+          'or remove that class.';
     }
     if (problem == null) return catalog;
     Get.snackbar('Boards, classes and subjects', problem,

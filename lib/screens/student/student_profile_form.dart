@@ -14,6 +14,7 @@ import 'package:urbantutorsapp/screens/controllers/masterdata_controller.dart';
 import 'dart:developer' as dev;
 
 import 'package:urbantutorsapp/utils/app_log.dart';
+import 'package:urbantutorsapp/utils/email_utils.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 
 class StudentProfileFormScreen extends StatefulWidget {
@@ -233,8 +234,13 @@ class _StudentProfileFormScreenState extends State<StudentProfileFormScreen> {
       final frontBase64 = await _fileToBase64(_frontIdImage) ?? '';
       final backBase64 = await _fileToBase64(_backIdImage) ?? '';
 
+      // One field holds either a mobile number or an email.
+      final contact = emailController.text.trim();
       final request = StudentProfileUpdateRequest(
         userId: userId,
+        name: nameController.text.trim(),
+        mobile: RegExp(r'^\+?\d{10,13}$').hasMatch(contact) ? contact : '',
+        email: firstValidEmail([contact]) ?? '',
         boardId: selectedBoardId!,
         courseId: selectedClassId!, // mapping "Class" -> courseId
         subjectId: selectedSubjectId!,

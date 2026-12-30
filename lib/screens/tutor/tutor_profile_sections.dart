@@ -317,7 +317,8 @@ abstract class _TutorProfileSections extends _TutorProfileActions {
               catalog = await _syncTeaching(silent: true);
             } finally {
               if (Get.isDialogOpen == true) {
-                Get.back();
+                // Not Get.back(): it closes an open snackbar instead.
+                Get.key.currentState?.pop();
               }
             }
             if (catalog == null) {

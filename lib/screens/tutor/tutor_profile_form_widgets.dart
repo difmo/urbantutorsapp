@@ -198,7 +198,7 @@ Future<List<int>?> _showMultiSelect(
                               fontSize: 16, fontWeight: FontWeight.w700)),
                       const Spacer(),
                       TextButton(
-                        onPressed: () => Navigator.pop(ctx, initial),
+                        onPressed: () => Navigator.pop(ctx),
                         child: const Text('CANCEL'),
                       ),
                       const SizedBox(width: 4),

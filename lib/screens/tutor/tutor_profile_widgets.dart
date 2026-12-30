@@ -44,7 +44,7 @@ Future<List<int>?> _showMultiSelect(BuildContext context,
                               fontSize: 18, fontWeight: FontWeight.bold)),
                       const Spacer(),
                       TextButton(
-                          onPressed: () => Navigator.pop(ctx, initial),
+                          onPressed: () => Navigator.pop(ctx),
                           child: const Text('Cancel')),
                       FilledButton(
                           onPressed: () => Navigator.pop(ctx, chosen.toList()),

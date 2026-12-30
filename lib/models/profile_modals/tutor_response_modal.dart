@@ -541,7 +541,7 @@ class TeachingDetails {
   factory TeachingDetails.fromJson(Map<String, dynamic> json) {
     return TeachingDetails(
       boardId: _parseInt(json['board_id'] ?? json['boardId']),
-      boardName: (json['board_name'] ?? json['boardName'] ?? json['board_lable'] ?? json['name'])?.toString(),
+      boardName: (json['board_name'] ?? json['boardName'] ?? json['board_lable'] ?? json['board_label'])?.toString(),
       classId: _parseInt(json['class_id'] ?? json['classId'] ?? json['course_id'] ?? json['courseId']),
       className: (json['class_name'] ?? json['className'] ?? json['ClassName'] ?? json['course_name'])?.toString(),
       subjectId: _parseInt(json['subject_id'] ?? json['subjectId']),

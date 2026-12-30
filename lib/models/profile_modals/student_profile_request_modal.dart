@@ -1,5 +1,8 @@
 class StudentProfileUpdateRequest {
   final int userId;
+  final String name;
+  final String mobile;
+  final String email;
   final int boardId;
   final int courseId;
   final int subjectId;
@@ -14,6 +17,9 @@ class StudentProfileUpdateRequest {
 
   StudentProfileUpdateRequest({
     required this.userId,
+    this.name = '',
+    this.mobile = '',
+    this.email = '',
     required this.boardId,
     required this.courseId,
     required this.subjectId,
@@ -30,6 +36,14 @@ class StudentProfileUpdateRequest {
   Map<String, dynamic> toJson() {
     return {
       "user_id": userId,
+      // Left out when empty, so a blank field can't erase the saved value.
+      if (name.isNotEmpty) ...{
+        "student_name": name,
+        "name": name,
+        "full_name": name,
+      },
+      if (mobile.isNotEmpty) ...{"mobile": mobile, "phone": mobile},
+      if (email.isNotEmpty) "email": email,
       "board_id": boardId,
       "course_id": courseId,
       "subject_id": subjectId,
@@ -52,6 +66,9 @@ class StudentProfileUpdateRequest {
   factory StudentProfileUpdateRequest.fromJson(Map<String, dynamic> json) {
     return StudentProfileUpdateRequest(
       userId: json["user_id"],
+      name: json["student_name"] ?? '',
+      mobile: json["mobile"] ?? '',
+      email: json["email"] ?? '',
       boardId: json["board_id"],
       courseId: json["course_id"],
       subjectId: json["subject_id"],

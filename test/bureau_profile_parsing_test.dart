@@ -16,7 +16,7 @@ void main() {
         'positionShow': 5,
         'tutorburo': null,
       },
-      'message': 'Tutor Buro Profile Not Found.',
+      'message': 'Tutor Bureau Profile Not Found.',
     });
     expect(r.data?.tutorburoProfileStatus, 0);
   });
@@ -32,7 +32,7 @@ void main() {
         'tutorburo_name': 'Test',
         'total_coins': 0,
       },
-      'message': 'Tutor Buro Profile data Fetched Successfully.',
+      'message': 'Tutor Bureau Profile data Fetched Successfully.',
     });
     expect(r.data?.tutorburoProfileStatus, 1);
   });
@@ -48,7 +48,7 @@ void main() {
         'idtype': null,
         'latitude': '26.85',
       },
-      'message': 'Tutor Buro Verify Profile Updated Successfully.',
+      'message': 'Tutor Bureau Verify Profile Updated Successfully.',
     });
     expect(r.success, isTrue);
   });

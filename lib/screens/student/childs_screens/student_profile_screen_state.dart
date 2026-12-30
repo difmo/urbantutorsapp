@@ -419,7 +419,11 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
       final userId =
           (int.tryParse('$uidStr') != null && int.tryParse('$uidStr')! > 0)
               ? int.tryParse('$uidStr')!
-              : (_p.studentprofileData.value?.id ?? 1);
+              : (_p.studentprofileData.value?.id ?? 0);
+      if (userId <= 0) {
+        throw const ApiException(
+            'We could not find your account. Please log in again.');
+      }
 
       // Get pincode from controller
       final pincodeText = pinCodeController.text.trim();
@@ -491,7 +495,8 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
         })(),
         'location': _localityCtrl.text.trim(),
         'pincode': pincode,
-        'remark': '', // Can be used for additional notes
+        // No field for it here: resend the stored one so it isn't erased.
+        'remark': stored?.remark ?? '',
         if (subjectId != null && subjectId > 0) 'subject_id': subjectId,
         if ((stored?.state ?? '').isNotEmpty) 'state': stored!.state,
         // New photo → base64; otherwise resend the stored path so the

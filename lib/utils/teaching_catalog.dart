@@ -53,6 +53,24 @@ class TeachingCatalog {
     return boardIds.where((b) => !covered.contains(b)).toList();
   }
 
+  /// Labels of the selected classes that have no selected subject.
+  List<String> classesWithoutSubject(
+    List<int> selectedClasses,
+    List<int> selectedSubjects, {
+    required Map<int, String> boardNames,
+  }) {
+    final covered = subjects
+        .where((s) => selectedSubjects.contains(s.subjectId))
+        .map((s) => s.classId)
+        .toSet();
+    final labels = classLabels(classes,
+        boardNames: boardNames, showBoard: boardIds.length > 1);
+    return [
+      for (final id in selectedClasses)
+        if (!covered.contains(id) && labels[id] != null) labels[id]!,
+    ];
+  }
+
   /// One `teaching_details` row per selected subject, carrying the class and
   /// board that subject really belongs to. A class with no selected subject
   /// gets a single row without a subject.
@@ -116,6 +134,12 @@ class TeachingCatalog {
     return rows;
   }
 }
+
+/// One id per `teaching_details` row, repeats included. The server ignores the
+/// rows themselves and pairs board_id[i], class_id[i] and subject_id[i], so the
+/// three lists must line up; lists of unique ids get paired wrongly and cut off.
+List<int> rowIds(List<Map<String, dynamic>> rows, String key) =>
+    [for (final r in rows) if (r[key] is int) r[key] as int];
 
 /// Class names by id. The board is added when several boards are selected, as
 /// each has its own "10th".

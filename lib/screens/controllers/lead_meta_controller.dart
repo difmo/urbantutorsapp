@@ -22,6 +22,10 @@ class LeadMetaController extends GetxController {
   int _classesRequest = 0;
   int _subjectsRequest = 0;
 
+  // The server answers parallel requests with HTTP 500, so catalogs are loaded
+  // one after another.
+  Future<void> _catalogQueue = Future.value();
+
   Future<void> loadClasses(int boardId) async {
     if (boardId <= 0) return;
     final request = ++_classesRequest;
@@ -45,9 +49,17 @@ class LeadMetaController extends GetxController {
   Future<TeachingCatalog?> loadTeachingCatalog({
     required List<int> boardIds,
     required List<int> classIds,
-  }) async {
+  }) {
+    // Copied now: the caller's lists may change while this load is waiting.
     final boards = boardIds.toSet();
     final wanted = classIds.toSet();
+    final load = _catalogQueue.then((_) => _loadCatalog(boards, wanted));
+    _catalogQueue = load;
+    return load;
+  }
+
+  Future<TeachingCatalog?> _loadCatalog(
+      Set<int> boards, Set<int> wanted) async {
     final classesRequest = ++_classesRequest;
     final subjectsRequest = ++_subjectsRequest;
     try {

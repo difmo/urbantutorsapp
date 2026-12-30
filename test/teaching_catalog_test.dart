@@ -119,6 +119,36 @@ void main() {
     expect(rows[1]['subject_ids'], '554,555');
   });
 
+  test('the id lists survive a server that pairs them by position', () async {
+    final catalog = (await _load([8, 9], [92, 93, 82]))!;
+    final rows = catalog.toTeachingDetails(
+      userId: 1,
+      selectedClasses: [82, 93, 92],
+      selectedSubjects: [500, 554, 555, 550],
+      boardNames: const {},
+    );
+    final boards = rowIds(rows, 'board_id');
+    final classes = rowIds(rows, 'class_id');
+    final subjects = rowIds(rows, 'subject_id');
+    expect([
+      for (var i = 0; i < boards.length; i++)
+        '${boards[i]}-${classes[i]}-${subjects[i]}'
+    ], [
+      '8-92-550',
+      '8-93-554',
+      '8-93-555',
+      '9-82-500'
+    ]);
+  });
+
+  test('a class with no selected subject is reported', () async {
+    final catalog = (await _load([8, 9], [92, 93, 82]))!;
+    expect(
+        catalog.classesWithoutSubject([92, 93, 82], [550, 500],
+            boardNames: {8: 'CBSE', 9: 'IB'}),
+        ['9th - CBSE']);
+  });
+
   test('a class without a selected subject is kept, without a subject',
       () async {
     final catalog = (await _load([8], [92, 93]))!;

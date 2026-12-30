@@ -25,7 +25,8 @@ class ProfileUpdateService {
     }
   }
 
-  Future<StudentProfileResponsdModal> getProfileForStudent({String? token}) async {
+  Future<StudentProfileResponsdModal> getProfileForStudent(
+      {String? token}) async {
     try {
       final authToken = token ?? await StorageService.getToken();
       if (authToken == null || authToken.trim().isEmpty) {
@@ -39,7 +40,8 @@ class ProfileUpdateService {
       AppLog.s('Student profile fetched', name: 'PROFILE');
       return StudentProfileResponsdModal.fromJson(response.data);
     } catch (e, st) {
-      AppLog.e('getProfileForStudent failed', name: 'PROFILE', error: e, st: st);
+      AppLog.e('getProfileForStudent failed',
+          name: 'PROFILE', error: e, st: st);
       rethrow;
     }
   }
@@ -93,7 +95,8 @@ class ProfileUpdateService {
       AppLog.s('Student profile updated', name: 'PROFILE');
       return StudentUpdateResponse.fromJson(response.data);
     } catch (e, st) {
-      AppLog.e('updateProfileForStudent failed', name: 'PROFILE', error: e, st: st);
+      AppLog.e('updateProfileForStudent failed',
+          name: 'PROFILE', error: e, st: st);
       rethrow;
     }
   }
@@ -107,7 +110,8 @@ class ProfileUpdateService {
       AppLog.s('Student profile updated', name: 'PROFILE');
       return StudentUpdateResponse.fromJson(response.data);
     } catch (e, st) {
-      AppLog.e('updateStudentProfile failed', name: 'PROFILE', error: e, st: st);
+      AppLog.e('updateStudentProfile failed',
+          name: 'PROFILE', error: e, st: st);
       rethrow;
     }
   }
@@ -122,7 +126,8 @@ class ProfileUpdateService {
       AppLog.s('Tutor profile updated', name: 'PROFILE');
       return TutorProfileResponse.fromJson(response.data);
     } catch (e, st) {
-      AppLog.e('updateProfileForTutor failed', name: 'PROFILE', error: e, st: st);
+      AppLog.e('updateProfileForTutor failed',
+          name: 'PROFILE', error: e, st: st);
       rethrow;
     }
   }
@@ -172,7 +177,7 @@ class ProfileUpdateService {
         return null;
       }
 
-      // Expected shape: { "success": true, "data": 1, "message": "Tutor Buro Profile Updated Successfully." }
+      // Expected shape: { "success": true, "data": 1, "message": "Tutor Bureau Profile Updated Successfully." }
       final bool success = raw['success'] == true ||
           raw['success'] == 200 ||
           raw['success'] == 'true';
@@ -189,7 +194,8 @@ class ProfileUpdateService {
     }
   }
 
-  Future<TutorProfileResponse> updateAdminProfileVerifiy(dynamic updateData) async {
+  Future<TutorProfileResponse> updateAdminProfileVerifiy(
+      dynamic updateData) async {
     try {
       final response = await ApiService.post(
         ApiConfig.tutorburoProfileVerify,
@@ -198,7 +204,8 @@ class ProfileUpdateService {
       AppLog.s('Admin profile verified', name: 'PROFILE');
       return TutorProfileResponse.fromJson(response.data);
     } catch (e, st) {
-      AppLog.e('updateAdminProfileVerifiy failed', name: 'PROFILE', error: e, st: st);
+      AppLog.e('updateAdminProfileVerifiy failed',
+          name: 'PROFILE', error: e, st: st);
       rethrow;
     }
   }

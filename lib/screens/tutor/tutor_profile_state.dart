@@ -140,11 +140,13 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
       if (mounted) await _hydrate();
     });
 
-    // Hydrate whenever profile or master data changes
-    _workers.add(everAll([_p.tutorprofileData, _master.masterData], (_) async {
-      if (_master.masterData.value != null && mounted) {
-        await _hydrate();
-      }
+    _workers.add(ever(_p.tutorprofileData, (_) async {
+      if (mounted) await _hydrate();
+    }));
+    // Only the board names come from here; hydrating again would undo what the
+    // tutor has changed but not saved yet.
+    _workers.add(ever(_master.masterData, (_) {
+      if (mounted) setState(_rememberBoardNames);
     }));
 
     // React to LeadMetaController classes and subjects updates
@@ -307,11 +309,7 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
       return null;
     }
     setState(() {
-      for (final b in _master.masterData.value?.data.boardLead ?? const []) {
-        if (b.boardLabel.toString().trim().isNotEmpty) {
-          _knownBoardNames[b.boardId] = b.boardLabel.toString().trim();
-        }
-      }
+      _rememberBoardNames();
       for (final c in catalog.classes) {
         _knownClassNames[c.classId] = c.className;
       }
@@ -325,6 +323,14 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
       );
     });
     return catalog;
+  }
+
+  void _rememberBoardNames() {
+    for (final b in _master.masterData.value?.data.boardLead ?? const []) {
+      if (b.boardLabel.toString().trim().isNotEmpty) {
+        _knownBoardNames[b.boardId] = b.boardLabel.toString().trim();
+      }
+    }
   }
 
   void _teachingLoadFailed() {
@@ -341,6 +347,9 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
     if (catalog == null) return null;
     String? problem;
     final missing = catalog.boardsWithoutClass(_selClassIds);
+    final noSubject = catalog.classesWithoutSubject(
+        _selClassIds, _selSubjectIds,
+        boardNames: _knownBoardNames);
     if (_selBoardIds.isEmpty) {
       problem = 'Please select at least one board.';
     } else if (missing.isNotEmpty) {
@@ -348,6 +357,9 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
       problem = 'Select a class for ${names.join(', ')}, or remove that board.';
     } else if (_selSubjectIds.isEmpty) {
       problem = 'Please select at least one subject.';
+    } else if (noSubject.isNotEmpty) {
+      problem = 'Select a subject for ${noSubject.join(', ')}, '
+          'or remove that class.';
     }
     if (problem == null) return catalog;
     Get.snackbar('Boards, classes and subjects', problem,
@@ -355,9 +367,13 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
     return null;
   }
 
+  /// The profile the form was last filled from.
+  TutorProfileData? _hydratedProfile;
+
   Future<void> _hydrate() async {
     final p = _p.tutorprofileData.value;
-    if (p == null) return;
+    if (p == null || identical(p, _hydratedProfile)) return;
+    _hydratedProfile = p;
 
     var lists = _listFromTeachingDetails(p.teachingDetails);
     if ((lists['subject_id'] ?? []).isEmpty) {

@@ -148,7 +148,7 @@ void main() {
       ..body = {'success': false, 'message': 'Server Error'};
     await wait(tester, 31);
     for (final message in [
-      'Tutor Buro Profile Not Found.',
+      'Tutor Bureau Profile Not Found.',
       'User Profile Not Found.',
     ]) {
       server

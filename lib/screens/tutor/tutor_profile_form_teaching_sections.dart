@@ -29,6 +29,7 @@ abstract class _TutorProfileFormScreenTeachingSections
               (_master.masterData.value?.data.boardLead ?? [])
                   .map((b) => OptionInt(b.boardId, b.boardLabel))
                   .toList(),
+              fallbackNames: _knownBoardNames,
             ),
             primary: primary,
             onTap: () async {
@@ -199,7 +200,8 @@ abstract class _TutorProfileFormScreenTeachingSections
                 catalog = await _syncTeaching(silent: true);
               } finally {
                 if (Get.isDialogOpen == true) {
-                  Get.back();
+                  // Not Get.back(): it closes an open snackbar instead.
+                  Get.key.currentState?.pop();
                 }
               }
 
