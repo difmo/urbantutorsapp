@@ -33,8 +33,9 @@ class ProfileUpdateController extends GetxController {
       if (response.data == null) {
         setAdminProfile(null);
       } else {
-        final leadStatus = response.data!.tutorburoProfileStatus;
-        await StorageService.saveUserLeadStatus(leadStatus.toString());
+        final status = response.data!.tutorburoProfileStatus;
+        await StorageService.saveUserLeadStatus(status.toString());
+        if (status != null) await StorageService.saveIsProfileStatus(status);
         setAdminProfile(response.data);
       }
     } catch (e) {
@@ -650,7 +651,7 @@ class ProfileUpdateController extends GetxController {
         }
         Get.snackbar(
           'Success',
-          response.message,
+          'Profile updated successfully.',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: Colors.green,
           colorText: Colors.white,
@@ -660,7 +661,7 @@ class ProfileUpdateController extends GetxController {
       } else {
           Get.snackbar(
           'Failed',
-          response.message,
+          _plain(response.message),
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: Colors.red,
           colorText: Colors.white,
@@ -671,7 +672,7 @@ class ProfileUpdateController extends GetxController {
       debugPrint("❌ Error in updateProfile: $e");
       Get.snackbar(
         'Error',
-        e.toString(),
+        _plain(e.toString()),
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
@@ -695,7 +696,7 @@ class ProfileUpdateController extends GetxController {
       Get.offAll(() => homeScreenFor(Roles.student, status));
       Get.snackbar(
         'Success',
-        response.message,
+        'Profile updated successfully.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
         colorText: Colors.white,
@@ -705,7 +706,7 @@ class ProfileUpdateController extends GetxController {
       debugPrint("❌ Error in updateProfile: $e");
       Get.snackbar(
         'Error',
-        e.toString(),
+        _plain(e.toString()),
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
@@ -764,7 +765,7 @@ class ProfileUpdateController extends GetxController {
 
       Get.snackbar(
         'Success',
-        response.message,
+        'Profile updated successfully.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
         colorText: Colors.white,
@@ -773,7 +774,7 @@ class ProfileUpdateController extends GetxController {
     } catch (e) {
       Get.snackbar(
         'Error',
-        e.toString(),
+        _plain(e.toString()),
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
@@ -795,7 +796,7 @@ class ProfileUpdateController extends GetxController {
       tutorprofileData.value = response.data;
       Get.snackbar(
         'Success',
-        response.message,
+        'Profile updated successfully.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
         colorText: Colors.white,
@@ -805,7 +806,7 @@ class ProfileUpdateController extends GetxController {
       debugPrint("❌ Error in updateProfile: $e");
       Get.snackbar(
         'Error',
-        e.toString(),
+        _plain(e.toString()),
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
@@ -836,13 +837,15 @@ class ProfileUpdateController extends GetxController {
       }
       Get.snackbar(
         'Success',
-        msg,
+        'Profile updated successfully.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
         colorText: Colors.white,
       );
 
-      // Optionally update local profile data by re-fetching
+      // Used if the profile can't be read back after saving.
+      adminProfileData.value =
+          adminProfileData.value?.copyWith(tutorburoProfileStatus: 1);
       await fetchProfileForAdmin();
 
       return true;
@@ -850,7 +853,7 @@ class ProfileUpdateController extends GetxController {
       debugPrint("❌ Error in updateAdminProfile controller: $e\n$st");
       Get.snackbar(
         'Error',
-        e.toString(),
+        _plain(e.toString()),
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
@@ -871,7 +874,9 @@ class ProfileUpdateController extends GetxController {
       if (response.success != true) {
         Get.snackbar(
           'Error',
-          response.message.isNotEmpty ? response.message : 'Failed to update profile',
+          response.message.isNotEmpty
+              ? _plain(response.message)
+              : 'Failed to update profile',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: Colors.redAccent,
           colorText: Colors.white,
@@ -884,7 +889,7 @@ class ProfileUpdateController extends GetxController {
       debugPrint("✅ Profile updated successfully");
       Get.snackbar(
         'Success',
-        response.message.isNotEmpty ? response.message : 'Profile updated successfully',
+        'Profile submitted for verification.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
         colorText: Colors.white,
@@ -903,7 +908,7 @@ class ProfileUpdateController extends GetxController {
       debugPrint("❌ Error in updateProfile: $e\n$st");
       Get.snackbar(
         'Error',
-        e.toString(),
+        _plain(e.toString()),
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
@@ -915,10 +920,14 @@ class ProfileUpdateController extends GetxController {
     }
   }
 
+  /// The server calls every agency "Tutor Buro"; users know it as agency.
+  static String _plain(String message) => message.replaceAll(
+      RegExp(r'tutor\s*bur(o|eau)\b', caseSensitive: false), 'Agency');
+
   bool _failed(String message) {
     Get.snackbar(
       'Failed',
-      message.isNotEmpty ? message : 'Could not update profile. Please try again.',
+      message.isNotEmpty ? _plain(message) : 'Could not update profile. Please try again.',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: Colors.redAccent,
       colorText: Colors.white,

@@ -218,22 +218,25 @@ abstract class _AdminProfileScreenSections extends _AdminProfileScreenActions {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly]),
         _textField(
-          'Facebook Page Link',
+          'Facebook Page Link (optional)',
           _fbPageLinkCtrl,
           icon: Icons.facebook,
           hint: 'Facebook Page Link',
+          validator: (_) => null,
         ),
         _textField(
-          'Instagram Page Link',
+          'Instagram Page Link (optional)',
           _instaLinkCtrl,
           icon: Icons.face,
           hint: 'Insta Link',
+          validator: (_) => null,
         ),
         _textField(
-          'Whatsapp Community / Group Link',
+          'Whatsapp Group Link (optional)',
           _teleLinkCtrl,
           icon: Icons.telegram,
           hint: 'Whatsapp Link',
+          validator: (_) => null,
         ),
       ],
     );
@@ -269,8 +272,8 @@ abstract class _AdminProfileScreenSections extends _AdminProfileScreenActions {
                   FilteringTextInputFormatter.digitsOnly,
                   LengthLimitingTextInputFormatter(6),
                 ],
-                validator: (v) => (v != null && v.isNotEmpty && v.length != 6)
-                    ? 'Invalid Zipcode'
+                validator: (v) => (v ?? '').trim().length != 6
+                    ? 'Enter 6 digits'
                     : null,
               ),
             ),

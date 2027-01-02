@@ -148,8 +148,51 @@ class ProfileUpdateService {
 
 // in ProfileUpdateService (or whatever service class you use)
 // ProfileUpdateService (or wherever you call ApiService.post)
+  /// Saves the agency profile, including a new logo.
+  ///
+  /// The server drops a base64 `agency_logo` (it only stores a path), but does
+  /// turn a base64 `profile_picture` into a file. So a new logo is uploaded
+  /// through that field first, then saved by its path with the real photo.
   Future<String?> updateAdminProfile(Map<String, dynamic> updateData) async {
-    debugPrint("update profile called for tutor");
+    final logo = updateData['agency_logo']?.toString() ?? '';
+    if (!logo.startsWith('data:image')) return _postAdminProfile(updateData);
+
+    final photo = updateData['profile_picture'];
+    final stored = (await getProfileForAdmin()).data;
+    await _postAdminProfile({
+      ...updateData,
+      'profile_picture': logo,
+      'agency_logo': stored?.agencyLogo ?? '',
+    });
+    String? path;
+    Object? failure;
+    try {
+      path = (await getProfileForAdmin()).data?.profilePicture;
+    } catch (e) {
+      failure = e;
+    }
+    final uploaded = (path ?? '').isNotEmpty && path != stored?.profilePicture;
+    final last = {
+      ...updateData,
+      'profile_picture': photo ?? '',
+      'agency_logo': uploaded ? path! : stored?.agencyLogo ?? '',
+    };
+    String? message;
+    try {
+      message = await _postAdminProfile(last);
+    } catch (_) {
+      // Try once more: until this succeeds the logo sits in the photo's place.
+      message = await _postAdminProfile(last);
+    }
+    if (!uploaded) {
+      throw ApiException(
+          'Your details were saved, but the logo could not be uploaded. '
+          '${failure ?? 'Please try again.'}');
+    }
+    return message;
+  }
+
+  Future<String?> _postAdminProfile(Map<String, dynamic> updateData) async {
     try {
       final response =
           await ApiService.post(ApiConfig.tutorburoProfileUpdate, updateData);

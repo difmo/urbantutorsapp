@@ -4,11 +4,8 @@ abstract class _TutorProfileFormScreenTeachingSections
     extends _TutorProfileFormScreenPersonalSections {
   List<String> _labelsFor(List<int> selectedIds, List<OptionInt> all,
       {Map<int, String>? fallbackNames}) {
-    final map = {for (final o in all) o.id: o.label};
-    return selectedIds
-        .map((id) => map[id] ?? fallbackNames?[id] ?? '')
-        .where((s) => s.isNotEmpty)
-        .toList();
+    return labelsInOrder(selectedIds, {for (final o in all) o.id: o.label},
+        fallback: fallbackNames);
   }
 
   Widget _boardsCard(BuildContext context, Color primary) {

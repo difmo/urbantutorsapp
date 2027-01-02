@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
+import 'package:urbantutorsapp/utils/class_order.dart';
 import 'package:urbantutorsapp/models/notes_models.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
 import 'package:urbantutorsapp/utils/api_config.dart';
@@ -106,21 +107,21 @@ class NotesService {
   }
 
   Future<List<NotesClass>> fetchClasses(
-          {required int boardId, String type = 'Note'}) =>
-      _typedWithFallback(
+          {required int boardId, String type = 'Note'}) async =>
+      sortedByClass(await _typedWithFallback(
         type: type,
         typed: () => _fetchList(_classesUrl,
             {'board_id': '$boardId', 'type': type}, NotesClass.fromJson),
         master: () => _fetchList(ApiConfig.fullLeadClassGetUrl,
             {'board_id': '$boardId'}, NotesClass.fromJson),
-      );
+      ), (c) => c.className);
 
   Future<List<NotesSubject>> fetchSubjects({
     required int boardId,
     required int classId,
     String type = 'Note',
-  }) =>
-      _typedWithFallback(
+  }) async =>
+      sortedBySubject(await _typedWithFallback(
         type: type,
         typed: () => _fetchList(_subjectsUrl,
             {'class_id': '$classId', 'type': type}, NotesSubject.fromJson),
@@ -128,7 +129,7 @@ class NotesService {
             ApiConfig.fullLeadGetSubjectsUrl,
             {'board_id': '$boardId', 'class_id': '$classId'},
             NotesSubject.fromJson),
-      );
+      ), (s) => s.subjectName);
 
   Future<List<NotesChapter>> fetchChapters({
     required int subjectId,

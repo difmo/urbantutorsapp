@@ -119,7 +119,7 @@ abstract class _TutorProfileFormScreenActions
     });
 
     // Validate form fields
-    final formValid = _formKey.currentState?.validate() ?? false;
+    final formValid = checkForm(_formKey);
 
     // Validate multi-selects
     final hasBoard = _selBoardIds.isNotEmpty;
@@ -161,8 +161,18 @@ abstract class _TutorProfileFormScreenActions
         !profileImageOk ||
         !frontOk ||
         !backOk) {
-      Get.snackbar('Error', 'Please fill all required fields.',
-          snackPosition: SnackPosition.BOTTOM);
+      if (formValid) {
+        final missing = [
+          if (!profileImageOk) 'profile photo',
+          if (!hasBoard) 'boards',
+          if (!hasClass) 'classes',
+          if (!hasSubject) 'subjects',
+          if (!frontOk) 'front of your ID',
+          if (!backOk) 'back of your ID',
+        ];
+        Get.snackbar('Please check the form', 'Add your ${missing.join(', ')}.',
+            snackPosition: SnackPosition.BOTTOM);
+      }
       return;
     }
 

@@ -297,9 +297,9 @@ abstract class _SearchTutorScreenSections extends _SearchTutorScreenBase {
                   ),
                   child: Slider(
                     value: _fee,
-                    min: 200,
+                    min: 300, // the server accepts 300 to 3000
                     max: 3000,
-                    divisions: 56,
+                    divisions: 54,
                     activeColor: _SearchTutorScreenBase.blue,
                     onChanged: (v) => setState(() => _fee = v),
                   ),

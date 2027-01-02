@@ -36,6 +36,7 @@ class StudentLead {
   final String leadMessage;
   final String state;
   final String location;
+  final String pincode;
   final String latitude;
   final String longitude;
   final String placeId;
@@ -67,6 +68,7 @@ class StudentLead {
     required this.price,
     required this.state,
     required this.location,
+    this.pincode = '',
     required this.mode,
     required this.status,
     required this.createdAt,
@@ -94,6 +96,7 @@ class StudentLead {
         price: (j['price'] ?? j['fee'] ?? '').toString(),
         state: (j['state'] ?? '').toString(),
         location: (j['location'] ?? j['locality'] ?? '').toString(),
+        pincode: (j['pincode'] ?? '').toString(),
         mode: (j['mode'] ?? '').toString(),
         status: j['status'] ?? 0,
         createdAt: j['created_at'] != null ? DateTime.tryParse(j['created_at']) : null,
@@ -102,10 +105,10 @@ class StudentLead {
 
   static String _extractLeadCount(Map<String, dynamic> j) {
     const keys = [
+      'max_hits', // the limit itself; lead_count may be a running count
       'lead_count',
       'max_tutors',
       'max_tutor',
-      'max_hits',
       'leadCount',
       'lead_limit',
       'tutor_count',
@@ -127,7 +130,7 @@ class StudentLead {
         if (s.isNotEmpty && s != 'null' && s != '0') return s;
       }
     }
-    return '1';
+    return ''; // unknown: don't invent a limit
   }
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -163,6 +166,7 @@ class StudentLead {
         'place_id': placeId,
         'state': state,
         'location': location,
+        'pincode': pincode,
         'mode': mode,
         'status': status,
         'share_status': shareStatus,

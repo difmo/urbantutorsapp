@@ -51,7 +51,6 @@ import 'package:urbantutorsapp/screens/tutor/mycourses_tutor.dart';
 import 'package:urbantutorsapp/screens/tutor/notes_tutor.dart';
 import 'package:urbantutorsapp/screens/tutor/notification_tutor.dart';
 import 'package:urbantutorsapp/screens/tutor/review_tutor.dart';
-import 'package:urbantutorsapp/screens/tutor/student_peding_screen.dart';
 import 'package:urbantutorsapp/screens/tutor/support_tutor.dart';
 import 'package:urbantutorsapp/screens/tutor/teacher_pending_screen.dart';
 import 'package:urbantutorsapp/screens/tutor/transactions_tutor.dart';
@@ -405,8 +404,6 @@ final _cases = <_Case>[
   _Case('tutor drawer', () => _drawer(Tutordrawer())),
   // Student
   _Case('student dashboard', () => const StudentDashboardScreen(), role: 3),
-  _Case('student pending', () => const StudentPendingScreen(),
-      role: 3, status: 1),
   _Case('student form', () => const StudentProfileFormScreen(),
       role: 3, status: 0),
   _Case('student profile', () => const StudentProfileScreen(), role: 3),

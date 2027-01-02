@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:urbantutorsapp/models/notes_models.dart';
 import 'package:urbantutorsapp/utils/api_config.dart';
 import 'package:urbantutorsapp/utils/app_logger.dart';
+import 'package:urbantutorsapp/utils/class_order.dart';
 
 class LeadClass {
   final int classId;
@@ -214,10 +215,11 @@ class LeadMetaService {
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final body = _decodeJson(res.body);
       final list = body['data'] ?? [];
-      return List.from(list)
-          .map((e) => LeadClass.fromJson(Map<String, dynamic>.from(e),
-              boardId: boardId))
-          .toList();
+      return sortedByClass(
+          List.from(list).map((e) => LeadClass.fromJson(
+              Map<String, dynamic>.from(e),
+              boardId: boardId)),
+          (c) => c.className);
     }
     throw ApiException('Failed to load classes (${res.statusCode})');
   }
@@ -254,9 +256,12 @@ class LeadMetaService {
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final body = _decodeJson(res.body);
       final list = body['data'] ?? [];
-      return List.from(list)
-          .map((e) => LeadSubject.fromJson(Map<String, dynamic>.from(e), boardId: boardId, classId: classId))
-          .toList();
+      return sortedBySubject(
+          List.from(list).map((e) => LeadSubject.fromJson(
+              Map<String, dynamic>.from(e),
+              boardId: boardId,
+              classId: classId)),
+          (s) => s.subjectName);
     }
     throw ApiException('Failed to load subjects (${res.statusCode})');
   }

@@ -79,7 +79,8 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
       }
       await _hydrateFromLeadIfEditing();
     });
-    _getCurrentLocation();
+    // A lead being edited keeps its own place, not where the phone is now.
+    if (widget.lead == null) _getCurrentLocation();
   }
 
   final _formKey = GlobalKey<FormState>();
@@ -135,6 +136,24 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
   String? selectedSupportAgent;
 
   bool _submitting = false;
+
+  // What the lead looked like when it was opened for editing.
+  List<Object?>? _original;
+  String? _originalMaxHits;
+
+  List<Object?> _serverFields() => [
+        nameCtrl.text.trim(),
+        phoneCtrl.text.trim(),
+        localityCtrl.text.trim(),
+        _zipcodeCtrl.text.trim(),
+        feeCtrl.text.trim(),
+        coinsCtrl.text.trim(),
+        remarksCtrl.text.trim(),
+        boardId,
+        classId,
+        subjectId,
+        teachingMode,
+      ];
 
   // Lead modes the server accepts (as in the admin panel's lead form).
   static const _modes = <String>['Online', 'Offline', 'Any'];
@@ -195,7 +214,9 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
         setState(() {
           _latitude = position.latitude.toString();
           _longitude = position.longitude.toString();
-          if (postalCode != null && postalCode.isNotEmpty) {
+          if (postalCode != null &&
+              postalCode.isNotEmpty &&
+              _zipcodeCtrl.text.isEmpty) {
             _zipcodeCtrl.text = postalCode;
           }
         });
@@ -218,11 +239,16 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
     phoneCtrl.text = l.mobile.toString().trim();
     localityCtrl.text = l.location.trim();
     remarksCtrl.text = l.remark.trim();
+    _zipcodeCtrl.text = l.pincode.trim();
+    _latitude = l.latitude;
+    _longitude = l.longitude;
+    _placeId = l.placeId;
 
     // If your payload distinguishes between "fee" and "coins", map accordingly.
     // Here: price = hourly fee, coins = coins needed (fallbacks covered).
-    final feeStr = l.price;
-    final coinsStr = (l.coins.toString().trim().isEmpty)
+    // The server sends "650.00" but only accepts whole rupees.
+    final feeStr = double.tryParse(l.price)?.round().toString() ?? '';
+    final coinsStr = (int.tryParse(l.coins) == null)
         ? '300' // sensible default for old leads without coins
         : l.coins.toString().trim();
 
@@ -239,8 +265,8 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
 
     // Max hits (lead_count) → your Dropdown needs a string like "1","2","3"
     final leadCountStr = l.leadCount;
-    maxHits =
-        _maxHitsList.contains(leadCountStr) ? leadCountStr : _maxHitsList.first;
+    // Left empty when the limit isn't known, rather than claiming it is 1.
+    maxHits = _maxHitsList.contains(leadCountStr) ? leadCountStr : null;
 
     // If you add a Tutor Gender dropdown later:
     // final g = (l.typeOfTeacher ?? l.tutorGender ?? '').trim();
@@ -278,7 +304,9 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
       }
     }
 
-    setState(() {}); // final refresh after async loads
+    _original = _serverFields();
+    _originalMaxHits = maxHits;
+    if (mounted) setState(() {}); // final refresh after async loads
   }
 
   void _toast(String msg, {bool isError = false}) {
@@ -296,7 +324,7 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
   Future<void> _submitForm() async {
     FocusScope.of(context).unfocus();
 
-    if (!_formKey.currentState!.validate()) return;
+    if (!checkForm(_formKey)) return;
 
     if (boardId == null) return _toast('Please select a Board', isError: true);
     if (classId == null) return _toast('Please select a Class', isError: true);
@@ -325,6 +353,20 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
       return _toast('Enter a valid 10-digit mobile number', isError: true);
     }
 
+    // The server answers an edit that changes nothing with "Lead Already
+    // exists", and it has no field for Max Hits, so don't send those.
+    if (_isEditing && listEquals(_original, _serverFields())) {
+      final hitsChanged = maxHits != null && maxHits != _originalMaxHits;
+      if (hitsChanged) await MaxHitsStore.save(widget.lead!.id, maxHits!);
+      _toast(hitsChanged
+          ? 'Max Hits saved on this phone'
+          : 'There were no changes to save');
+      if (mounted && Navigator.canPop(context)) {
+        Navigator.pop(context, hitsChanged);
+      }
+      return;
+    }
+
     final userId = await StorageService.getUserId();
     if (userId == null) {
       return _toast('User not found. Please login again.', isError: true);
@@ -341,7 +383,7 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
         fee: feeCtrl.text.trim(),
         userId: userId,
         tutorGender: tutorGender ?? 'Any',
-        maxHits: maxHits ?? '1',
+        maxHits: maxHits!,
         supportAgent: selectedSupportAgent ?? '',
         leadId: _isEditing && (widget.lead?.id ?? 0) > 0
             ? widget.lead!.id.toString()
@@ -367,7 +409,12 @@ abstract class _CreateLeadScreenBase extends State<CreateLeadScreen> {
       final message = (e is ApiException)
           ? e.message
           : e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
-      _toast(message, isError: true);
+      _toast(
+          message.toLowerCase().contains('already exists')
+              ? 'This lead is already posted. Change a detail, such as the '
+                  'fee or remark, to post it again.'
+              : message,
+          isError: true);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

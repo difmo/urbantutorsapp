@@ -1,4 +1,6 @@
 import 'package:urbantutorsapp/widgets/locality_field.dart';
+import 'package:urbantutorsapp/utils/form_check.dart';
+import 'package:urbantutorsapp/utils/home_router.dart';
 import 'package:urbantutorsapp/utils/email_utils.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -148,7 +150,7 @@ class _AdminProfileScreenState extends _AdminProfileScreenSections {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Form(
             key: _formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

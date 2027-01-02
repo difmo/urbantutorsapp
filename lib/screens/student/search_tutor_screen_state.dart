@@ -12,6 +12,8 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
 
   final _zipcodeCtrl = TextEditingController();
 
+  final _remarkCtrl = TextEditingController();
+
   // Selections
   int? boardId;
 
@@ -152,7 +154,9 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
         setState(() {
           _latitude = position.latitude.toString();
           _longitude = position.longitude.toString();
-          if (postalCode != null && postalCode.isNotEmpty) {
+          if (postalCode != null &&
+              postalCode.isNotEmpty &&
+              _zipcodeCtrl.text.isEmpty) {
             _zipcodeCtrl.text = postalCode;
           }
         });
@@ -172,6 +176,7 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
     mobileCtrl.dispose();
     localityCtrl.dispose();
     _zipcodeCtrl.dispose();
+    _remarkCtrl.dispose();
     super.dispose();
   }
 
@@ -230,6 +235,7 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
   Future<void> _onGetOtp() async {
     if (!mounted) return;
     FocusScope.of(context).unfocus();
+    if (!checkForm(_formKey)) return;
 
     if (boardId == null) return _toast('Please select a Board', isError: true);
     if (classId == null) return _toast('Please select a Class', isError: true);
@@ -274,6 +280,7 @@ abstract class _SearchTutorScreenBase extends State<SearchTutorScreen> {
         pincode: _zipcodeCtrl.text.toString(),
         latitude: _latitude ?? '',
         longitude: _longitude ?? '',
+        remark: _remarkCtrl.text.trim(),
         placeId: _placeId ?? '');
 
     if (_submitting) return;

@@ -103,10 +103,10 @@ class TutorLead {
 
   static String _extractLeadCount(Map<String, dynamic> j) {
     const keys = [
+      'max_hits', // the limit itself; lead_count may be a running count
       'lead_count',
       'max_tutors',
       'max_tutor',
-      'max_hits',
       'leadCount',
       'lead_limit',
       'tutor_count',
@@ -128,7 +128,7 @@ class TutorLead {
         if (s.isNotEmpty && s != 'null' && s != '0') return s;
       }
     }
-    return '1';
+    return ''; // unknown: don't invent a limit
   }
   Map<String, dynamic> toMap() => {
         'id': id,

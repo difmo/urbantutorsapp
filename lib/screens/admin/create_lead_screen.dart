@@ -1,4 +1,5 @@
 // lib/screens/tutor/create_lead_screen.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:urbantutorsapp/widgets/locality_field.dart';
@@ -15,6 +16,8 @@ import 'package:urbantutorsapp/screens/controllers/lead_meta_controller.dart';
 import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/tutor/tutor_coins_screen.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
+import 'package:urbantutorsapp/utils/form_check.dart';
+import 'package:urbantutorsapp/utils/max_hits_store.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 import 'package:urbantutorsapp/models/lead_create_model_request.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
@@ -119,6 +122,8 @@ class _CreateLeadScreenState extends _CreateLeadScreenSections {
           padding: const EdgeInsets.all(16),
           child: Form(
             key: _formKey,
+            // Red messages clear as soon as the field is corrected.
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
             child: Column(
               children: [
                 _sectionTitle('Student Details: '),
@@ -216,6 +221,7 @@ class _CreateLeadScreenState extends _CreateLeadScreenSections {
                   isExpanded: true,
                   initialValue: maxHits,
                   decoration: _dec('Max Hits', icon: Icons.touch_app_outlined),
+                  hint: const Text('Not set'),
                   items: _CreateLeadScreenBase._maxHitsList
                       .map((max) => DropdownMenuItem(
                           value: max,
@@ -230,6 +236,7 @@ class _CreateLeadScreenState extends _CreateLeadScreenSections {
                           )))
                       .toList(),
                   onChanged: (v) => setState(() => maxHits = v),
+                  validator: (v) => v == null ? 'Choose Max Hits' : null,
                 ),
                 const SizedBox(height: 16),
                 _sectionTitle('Session Info: '),
@@ -237,18 +244,26 @@ class _CreateLeadScreenState extends _CreateLeadScreenSections {
                 const SizedBox(height: 16),
 
                 _buildTextField(
-                  label: 'Fee (₹/Hrs)',
+                  label: 'Fee (₹300 to ₹3000 per hour)',
                   controller: feeCtrl,
                   icon: Icons.currency_rupee,
                   keyboardType: TextInputType.number,
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(4),
+                  ],
+                  validator: (v) {
+                    final n = int.tryParse((v ?? '').trim());
+                    return n == null || n < 300 || n > 3000
+                        ? 'Enter a fee from ₹300 to ₹3000'
+                        : null;
+                  },
                 ),
 
                 const SizedBox(height: 16),
 
                 _buildTextField(
-                  label: 'Required Coins',
+                  label: 'Required Coins (100 to 300)',
                   controller: coinsCtrl,
                   icon: Icons.monetization_on_outlined,
                   keyboardType: TextInputType.number,
@@ -260,8 +275,8 @@ class _CreateLeadScreenState extends _CreateLeadScreenSections {
                   ],
                   validator: (v) {
                     final n = int.tryParse((v ?? '').trim());
-                    if (n == null || n < 1 || n > 300) {
-                      return 'Enter a value from 1–300';
+                    if (n == null || n < 100 || n > 300) {
+                      return 'Enter a value from 100 to 300';
                     }
                     return null;
                   },

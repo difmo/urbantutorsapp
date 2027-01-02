@@ -18,6 +18,7 @@ import 'package:urbantutorsapp/screens/controllers/location_controller.dart';
 import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart';
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/app_log.dart';
+import 'package:urbantutorsapp/utils/form_check.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 import 'package:urbantutorsapp/widgets/student_drawer.dart';
 
@@ -175,6 +176,8 @@ class _SearchTutorScreenState extends _SearchTutorScreenSections {
                     const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
                 child: Form(
                   key: _formKey,
+                  // Red messages clear as soon as the field is corrected.
+                  autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -247,6 +250,17 @@ class _SearchTutorScreenState extends _SearchTutorScreenSections {
                       _feeSelector(),
                       const SizedBox(height: 12),
 
+                      TextFormField(
+                        controller: _remarkCtrl,
+                        minLines: 3,
+                        maxLines: 4,
+                        maxLength: 250,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: _fieldDec('Any Remark (optional)')
+                            .copyWith(alignLabelWithHint: true),
+                      ),
+                      const SizedBox(height: 12),
+
                       Align(
                         alignment: Alignment.centerLeft,
                         child: SizedBox(
@@ -258,10 +272,10 @@ class _SearchTutorScreenState extends _SearchTutorScreenSections {
                                   borderRadius: BorderRadius.circular(8)),
                               elevation: 0,
                             ),
-                            onPressed: _onGetOtp,
-                            child: const Text(
-                              'Submit Form',
-                              style: TextStyle(
+                            onPressed: _submitting ? null : _onGetOtp,
+                            child: Text(
+                              _submitting ? 'Submitting…' : 'Submit Form',
+                              style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white),
                             ),

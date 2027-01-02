@@ -137,7 +137,7 @@ abstract class _StudentProfileScreenSections extends _StudentProfileScreenBase {
             key: ValueKey('board_$_boardId'),
             initialValue: hasBoard ? _boardId : null,
             isExpanded: true,
-            decoration: _dec(selectedBoardName ?? 'Board', icon: Icons.school),
+            decoration: _dec('Board', icon: Icons.school),
             items: boards
                 .map((b) => DropdownMenuItem<int>(
                       value: b.boardId,
@@ -171,7 +171,7 @@ abstract class _StudentProfileScreenSections extends _StudentProfileScreenBase {
             key: ValueKey('class_$_classId'),
             initialValue: hasClass ? _classId : null,
             isExpanded: true,
-            decoration: _dec(selectedClassName ?? 'Class',
+            decoration: _dec('Class',
                 icon: Icons.menu_book,
                 suffixIcon: busy
                     ? const Padding(

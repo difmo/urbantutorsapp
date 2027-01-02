@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:urbantutorsapp/services/lead_meta_service.dart';
+import 'package:urbantutorsapp/utils/class_order.dart';
 import 'package:urbantutorsapp/utils/teaching_catalog.dart';
 
 class LeadMetaController extends GetxController {
@@ -66,10 +67,12 @@ class LeadMetaController extends GetxController {
       error.value = '';
       isFetchingClasses.value = true;
       isFetchingSubjects.value = true;
-      final loadedClasses = <LeadClass>[];
+      final found = <LeadClass>[];
       for (final b in boards) {
-        loadedClasses.addAll(await _service.getClassesByBoard(b));
+        found.addAll(await _service.getClassesByBoard(b));
       }
+      // Across boards too: 9th - CBSE, 9th - ICSE, 10th - CBSE …
+      final loadedClasses = sortedByClass(found, (c) => c.className);
       final loadedSubjects = await _service.getSubjectsForClasses(
           loadedClasses.where((c) => wanted.contains(c.classId)));
       if (classesRequest == _classesRequest) classes.assignAll(loadedClasses);

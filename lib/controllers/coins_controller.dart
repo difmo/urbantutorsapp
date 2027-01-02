@@ -236,6 +236,9 @@ class CoinsController extends GetxController {
   }
 
   Future<void> refreshAll() async {
+    // Dashboards call this while they are being built; changing observable
+    // values at that moment is an error, so wait until the build is over.
+    await Future<void>.value();
     await Future.wait([fetchCoins(), fetchMyCoins()]);
   }
 

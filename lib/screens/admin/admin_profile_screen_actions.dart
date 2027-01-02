@@ -141,6 +141,18 @@ abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
 
   void _showAgencyPickerOptions() => _showPickerOptions(isAgency: true);
 
+  /// [url] as the server stores it. A picture that only exists on this phone
+  /// (older versions never managed to upload the logo) is sent as base64.
+  Future<String?> _keepImage(String? url) async {
+    final u = (url ?? '').trim();
+    if (u.isEmpty) return null;
+    if (u.startsWith('data:image')) return u;
+    if (File(u).existsSync()) return _fileToBase64(XFile(u));
+    const host = 'https://urbantutors.pro/';
+    final path = u.startsWith(host) ? u.substring(host.length) : u;
+    return path.isEmpty || path.startsWith('/') ? null : path;
+  }
+
   Future<Map<String, dynamic>> _buildUpdatePayload(int userId) async {
     final profileBase64 = await _fileToBase64(_profileImage);
     final agencyBase64 = await _fileToBase64(_agencyLogo);
@@ -186,49 +198,18 @@ abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
       "ifsc_code": _ifscCodeCtrl.text.trim(),
     };
 
-    if (profileBase64 != null && profileBase64.isNotEmpty) {
-      payload['profile_picture'] = profileBase64;
-    } else {
-      final existingPic = stored?.profilePicture;
-      if (existingPic != null && existingPic.isNotEmpty) {
-        if (!existingPic.startsWith('http') && File(existingPic).existsSync()) {
-          final localB64 = await _fileToBase64(XFile(existingPic));
-          if (localB64 != null && localB64.isNotEmpty) {
-            payload['profile_picture'] = localB64;
-          }
-        } else if (!existingPic.contains('urbantutors.pro/data/') &&
-            !existingPic.startsWith('/data/') &&
-            !existingPic.startsWith('/storage/')) {
-          payload['profile_picture'] = existingPic;
-        }
-      }
-    }
-
-    if (agencyBase64 != null && agencyBase64.isNotEmpty) {
-      payload['agency_logo'] = agencyBase64;
-    } else {
-      final existingLogo =
-          stored?.agencyLogo ?? await StorageService.getAgencyLogo();
-      if (existingLogo != null && existingLogo.isNotEmpty) {
-        if (!existingLogo.startsWith('http') &&
-            File(existingLogo).existsSync()) {
-          final localB64 = await _fileToBase64(XFile(existingLogo));
-          if (localB64 != null && localB64.isNotEmpty) {
-            payload['agency_logo'] = localB64;
-          }
-        } else if (!existingLogo.contains('urbantutors.pro/data/') &&
-            !existingLogo.startsWith('/data/') &&
-            !existingLogo.startsWith('/storage/')) {
-          payload['agency_logo'] = existingLogo;
-        }
-      }
-    }
+    // The server clears a picture that is left out, so always send both: a new
+    // one as base64, an unchanged one as the path the server gave us.
+    final photo = profileBase64 ?? await _keepImage(_profileImageUrl);
+    if (photo != null) payload['profile_picture'] = photo;
+    final logo = agencyBase64 ?? await _keepImage(_agencyLogoUrl);
+    if (logo != null) payload['agency_logo'] = logo;
 
     return payload;
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!checkForm(_formKey)) return;
     // The server rejects profiles without coordinates.
     if ((_latitude ?? '').isEmpty || (_longitude ?? '').isEmpty) {
       Get.snackbar('Location Needed',
@@ -264,16 +245,13 @@ abstract class _AdminProfileScreenActions extends _AdminProfileScreenBase {
         if (emailVal.isNotEmpty) {
           await StorageService.saveUserEmail(emailVal);
         }
-        await _p.fetchProfileForAdmin();
-        await _hydrate();
-        setState(() {
-          if (_profileImageUrl != null && _profileImageUrl!.isNotEmpty) {
-            _profileImage = null;
-          }
-          if (_agencyLogoUrl != null && _agencyLogoUrl!.isNotEmpty) {
-            _agencyLogo = null;
-          }
-        });
+        final logo = _p.adminProfileData.value?.agencyLogo ?? '';
+        await StorageService.saveAgencyLogo(logo);
+        // Under verification, unless the server answers otherwise.
+        final status =
+            _p.adminProfileData.value?.tutorburoProfileStatus ?? 1;
+        await StorageService.saveIsProfileStatus(status);
+        Get.offAll(() => homeScreenFor(Roles.tutorBureau, status));
       }
     } catch (e) {
       debugPrint('Failed $e');

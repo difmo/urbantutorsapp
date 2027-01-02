@@ -1,4 +1,6 @@
 import 'package:urbantutorsapp/widgets/locality_field.dart';
+import 'package:urbantutorsapp/utils/class_order.dart';
+import 'package:urbantutorsapp/utils/form_check.dart';
 import 'package:urbantutorsapp/utils/email_utils.dart';
 // <keep your existing imports>
 import 'dart:convert';
@@ -82,6 +84,8 @@ class _TutorProfileFormScreenState
               padding: const EdgeInsets.all(20),
               child: Form(
                 key: _formKey,
+                // Red messages clear as soon as the field is corrected.
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

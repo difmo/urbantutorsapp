@@ -1,4 +1,7 @@
 import 'package:urbantutorsapp/widgets/locality_field.dart';
+import 'package:urbantutorsapp/utils/home_router.dart';
+import 'package:urbantutorsapp/utils/class_order.dart';
+import 'package:urbantutorsapp/utils/form_check.dart';
 import 'package:urbantutorsapp/utils/email_utils.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -22,7 +25,6 @@ import 'package:urbantutorsapp/screens/student/childs_screens/coins_student.dart
 import 'package:urbantutorsapp/theme/theme_constants.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
 import 'package:urbantutorsapp/utils/teaching_catalog.dart';
-import 'package:urbantutorsapp/screens/tutor/tutor_dashboard.dart';
 
 part 'tutor_profile_state.dart';
 part 'tutor_profile_actions.dart';
@@ -58,6 +60,8 @@ class _TutorProfileState extends _TutorProfileSections {
                 padding: const EdgeInsets.all(16.0),
                 child: Form(
                   key: _formKey,
+                  // Red messages clear as soon as the field is corrected.
+                  autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                   child: Column(
                     children: [
                       _buildProfileImage(),

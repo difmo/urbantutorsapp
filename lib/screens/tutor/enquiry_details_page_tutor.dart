@@ -240,7 +240,7 @@ class _LeadDetailPageState extends State<LeadDetailPage> {
     if (direct.isNotEmpty && direct != 'null' && direct != '0' && direct != '—') {
       return direct;
     }
-    return '1';
+    return 'Not set';
   }
 
   void _shareLead(BuildContext context) {
@@ -705,7 +705,9 @@ class _LeadCard extends StatelessWidget {
             label: 'Mode',
             value: lead.mode,
             iconColor: AppColors.accentColor,
-            trailing: leadCountPill('Max ${_resolveLeadCount(lead)}'),
+            trailing: _resolveLeadCount(lead).isEmpty
+                ? null
+                : leadCountPill('Max ${_resolveLeadCount(lead)}'),
           ),
           const SizedBox(height: 6),
           LeadMetaRow(
@@ -752,7 +754,7 @@ class _LeadCard extends StatelessWidget {
     if (direct.isNotEmpty && direct != 'null' && direct != '0' && direct != '—') {
       return direct;
     }
-    return '1';
+    return '';
   }
 
   static Widget _kv(IconData icon, String label, String text) {

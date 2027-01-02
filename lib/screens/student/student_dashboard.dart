@@ -17,7 +17,7 @@ import 'package:urbantutorsapp/screens/student/search_tutor_screen.dart';
 import 'package:urbantutorsapp/widgets/custom_student_nav_bar.dart';
 import 'package:urbantutorsapp/widgets/student_drawer.dart';
 import 'package:urbantutorsapp/utils/storage_helper.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:urbantutorsapp/utils/open_website.dart';
 import '../../theme/theme_constants.dart';
 
 class StudentDashboardScreen extends StatefulWidget {
@@ -313,15 +313,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  onTap: () async {
-                    final Uri url = Uri.parse('https://makemycareer.in/');
-                    if (await canLaunchUrl(url)) {
-                      await launchUrl(url,
-                          mode: LaunchMode.externalApplication);
-                    } else {
-                      Get.snackbar('Error', 'Could not launch $url');
-                    }
-                  },
+                  onTap: () => openWebsite('https://makemycareer.in/'),
                 ),
                 const SizedBox(height: 8),
                 _BigActionCard(

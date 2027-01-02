@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:urbantutorsapp/models/lead_create_model_request.dart';
 import 'package:urbantutorsapp/services/api_exception.dart';
 import 'package:urbantutorsapp/services/lead_create_service.dart';
+import 'package:urbantutorsapp/utils/max_hits_store.dart';
 
 class LeadCreateController extends GetxController {
   final LeadCreateService leadCreateService = LeadCreateService();
@@ -36,6 +37,11 @@ class LeadCreateController extends GetxController {
       final body = response.data;
       final message = body is Map ? body['message']?.toString() : null;
       if (response.statusCode == 200 && body is Map && body['success'] == true) {
+        final data = body['data'];
+        final id = request.leadId.isNotEmpty
+            ? request.leadId
+            : (data is Map ? data['id'] : null);
+        if (id != null) await MaxHitsStore.save(id, request.maxHits);
         return message ?? 'Lead saved successfully';
       }
       throw ApiException(message ?? 'Could not save the lead. Please try again.',

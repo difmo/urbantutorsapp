@@ -128,13 +128,7 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
           snackPosition: SnackPosition.BOTTOM);
       return;
     }
-    if (!_formKey.currentState!.validate()) {
-      Get.snackbar('Error', 'Please fill all required fields',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.redAccent,
-          colorText: Colors.white);
-      return;
-    }
+    if (!checkForm(_formKey)) return;
 
     setState(() => _saving = true);
     try {
@@ -356,13 +350,9 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
         "about": remarkVal,
         "bio": remarkVal,
         "description": remarkVal,
-        // Ensure updated profile stays active and immediately visible on website
-        "profile_status":
-            (_p.tutorprofileData.value?.profileStatus == 1) ? 1 : 2,
+        // An edited profile goes back to the team for verification.
+        "profile_status": 1,
         "status": 1,
-        "is_verify": 1,
-        "is_verified": 1,
-        "verify": 1,
       };
       if (profileBase64 != null && profileBase64.isNotEmpty) {
         payload["profile_picture"] = profileBase64;
@@ -421,29 +411,13 @@ abstract class _TutorProfileActions extends _TutorProfileBase {
           subjects: _knownSubjectNames,
         );
 
-        final finalStatus =
-            (_p.tutorprofileData.value?.profileStatus == 1) ? 1 : 2;
-        await StorageService.saveIsProfileStatus(finalStatus);
+        // Under verification, unless the server answers otherwise.
         _p.tutorprofileData.value =
-            _p.tutorprofileData.value?.copyWith(profileStatus: finalStatus);
-
-        // Auto-refresh profile data from server so app and website reflect changes instantly
+            _p.tutorprofileData.value?.copyWith(profileStatus: 1);
         await _p.fetchProfileForTutor();
-
-        if (!mounted) return;
-        Get.snackbar(
-          'Success',
-          'Profile updated successfully',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
-
-        if (Navigator.canPop(context)) {
-          Navigator.pop(context);
-        } else {
-          Get.offAll(() => const TutorDashboard());
-        }
+        final status = _p.tutorprofileData.value?.profileStatus ?? 1;
+        await StorageService.saveIsProfileStatus(status);
+        Get.offAll(() => homeScreenFor(Roles.tutor, status));
       }
     } catch (e) {
       Get.snackbar('Error', 'Failed to update profile: $e',

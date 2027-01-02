@@ -10,6 +10,8 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:urbantutorsapp/widgets/locality_field.dart';
 import 'package:urbantutorsapp/models/profile_modals/student_profile_response_modal.dart';
+import 'package:urbantutorsapp/utils/form_check.dart';
+import 'package:urbantutorsapp/utils/home_router.dart';
 import 'package:urbantutorsapp/utils/geo_helper.dart';
 import 'package:urbantutorsapp/controllers/coins_controller.dart';
 import 'package:urbantutorsapp/controllers/profile_update_controller.dart';
@@ -164,7 +166,7 @@ class _StudentProfileScreenState extends _StudentProfileScreenSections {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             child: Form(
               key: _formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
+              autovalidateMode: AutovalidateMode.onUserInteractionIfError,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

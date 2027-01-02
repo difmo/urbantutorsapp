@@ -571,14 +571,8 @@ abstract class _TutorProfileBase extends State<TutorProfile> {
 
   List<String> _labelsFor(List<int> selectedIds, List<OptionInt> all,
       {Map<int, String>? fallbackNames}) {
-    final map = {for (final o in all) o.id: o.label};
-    return selectedIds
-        .map((id) {
-          final label = map[id] ?? fallbackNames?[id];
-          if (label != null && label.trim().isNotEmpty) return label.trim();
-          return '';
-        })
-        .where((s) => s.isNotEmpty)
-        .toList();
+    return labelsInOrder(
+        selectedIds, {for (final o in all) o.id: o.label.trim()},
+        fallback: fallbackNames);
   }
 }

@@ -111,12 +111,12 @@ void main() {
       selectedSubjects: [550, 554, 555, 500],
       boardNames: {8: 'CBSE', 9: 'ICSE'},
     );
-    expect(_triples(rows), ['8-92-550', '8-93-554', '8-93-555', '9-82-500']);
+    expect(_triples(rows), ['8-93-555', '8-93-554', '8-92-550', '9-82-500']);
     expect(rows.first['board_name'], 'CBSE');
-    expect(rows.first['class_name'], '10th');
+    expect(rows.first['class_name'], '9th');
     // Per-row subject lists only name the subjects of that class.
-    expect(rows.first['subject_ids'], '550');
-    expect(rows[1]['subject_ids'], '554,555');
+    expect(rows.first['subject_ids'], '555,554');
+    expect(rows[2]['subject_ids'], '550');
   });
 
   test('the id lists survive a server that pairs them by position', () async {
@@ -134,9 +134,9 @@ void main() {
       for (var i = 0; i < boards.length; i++)
         '${boards[i]}-${classes[i]}-${subjects[i]}'
     ], [
-      '8-92-550',
-      '8-93-554',
       '8-93-555',
+      '8-93-554',
+      '8-92-550',
       '9-82-500'
     ]);
   });
@@ -157,7 +157,7 @@ void main() {
         selectedClasses: [92, 93],
         selectedSubjects: [550],
         boardNames: const {});
-    expect(_triples(rows), ['8-92-550', '8-93-0']);
+    expect(_triples(rows), ['8-93-0', '8-92-550']);
   });
 
   test('removing a class or board drops its subjects', () async {

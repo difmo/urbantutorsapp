@@ -68,7 +68,6 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _getCurrentLocation();
     // CoinsController
     _c = Get.isRegistered<CoinsController>()
         ? Get.find<CoinsController>()
@@ -91,6 +90,10 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
           await _p.fetchProfileForStudent();
         }
         await _hydrate();
+        // Only to fill in a missing address; never replace a saved one.
+        if (mounted && _localityCtrl.text.trim().isEmpty) {
+          _getCurrentLocation();
+        }
       } catch (e, st) {
         debugPrint('init hydrate error: $e\n$st');
       }
@@ -143,6 +146,11 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
     final incomingMobile = (p.mobile ?? '').trim();
     if (incomingMobile.isNotEmpty && incomingMobile != '0000000000') {
       _mobileCtrl.text = incomingMobile;
+    } else if (_mobileCtrl.text.trim().isEmpty) {
+      // A new account has no number on the server's profile yet.
+      final phone = await StorageService.getUserPhoneNumber();
+      if (!mounted) return;
+      _mobileCtrl.text = (phone ?? '').trim();
     }
 
     if ((p.location ?? '').trim().isNotEmpty) {
@@ -399,7 +407,7 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!checkForm(_formKey)) return;
 
     if (_boardId == null || _classId == null) {
       if (mounted) {
@@ -525,17 +533,9 @@ abstract class _StudentProfileScreenBase extends State<StudentProfileScreen> {
           await StorageService.saveUserPhone(newMobile);
         }
 
-        // re-fetch and re-hydrate
         await _p.fetchProfileForStudent();
-        await _hydrate();
-
-        if (mounted) setState(() => _profileImage = null);
-
-        // Close edit profile screen so user returns to dashboard/drawer
-        await Future.delayed(const Duration(milliseconds: 600));
-        if (mounted && Navigator.canPop(context)) {
-          Navigator.pop(context, true);
-        }
+        // Parents don't wait for approval: straight back to the dashboard.
+        Get.offAll(() => homeScreenFor(Roles.student, 2));
       }
     } catch (e, st) {
       debugPrint('Failed saving profile: $e\n$st');

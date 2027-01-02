@@ -509,7 +509,9 @@ class _LeadCard extends StatelessWidget {
                   label: 'Mode',
                   value: lead.mode,
                   iconColor: AppColors.accentColor,
-                  trailing: leadCountPill('Max ${_resolveLeadCount(lead)}'),
+                  trailing: _resolveLeadCount(lead).isEmpty
+                ? null
+                : leadCountPill('Max ${_resolveLeadCount(lead)}'),
                 ),
                 const SizedBox(height: 6),
 
@@ -567,7 +569,7 @@ class _LeadCard extends StatelessWidget {
     if (directNum != null && directNum > 0) {
       return directNum.toString();
     }
-    return '1';
+    return '';
   }
 
   static Widget _kv(IconData icon, String label, String text) {
